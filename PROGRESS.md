@@ -375,27 +375,33 @@ than the pooled slope: in T20 it is 0.00196 against 0.00198, a 1% difference.
   condition or surface change?"** with Table 7.13 (selection ladder), Table 7.14
   (rule DiD), Table 7.15 (within-bowler gradient) and Table 7.16 (across-innings
   stress test).
-- `reports/PAPER_DRAFT.md` — conference draft built on the audit result (boundary
-  selection, unidentified trend, across-innings contrast not robust). It is kept
-  in standard IEEE conference format: title-cased title, author and affiliation
-  block, run-in **Abstract—** and **Index Terms—**, Roman-numeral sections I–XI
-  with lettered subsections, nine tables captioned **TABLE I**–**TABLE IX** with
-  italic captions above each table, one figure captioned **Fig. 1** below the
-  image, an **Appendix A. Reproducibility**, and IEEE-style references. The
-  formatting is implemented in Markdown because no LaTeX or pandoc toolchain is
-  installed locally; it is not yet a compiled PDF.
-- Venue is deliberately undecided. The earlier "Venue fit" section was removed
-  from the paper and is recorded here instead: the work is a
-  measurement-and-identification study with a large observational sample and a
-  negative central result, so it fits venues that value rigour over a positive
-  predictive headline. MLSA (Machine Learning and Data Mining for Sports
-  Analytics), the workshop at ECML-PKDD, is the closest topical fit and would
-  require cutting nine tables to about five; the IEEE BigData sports track has
-  room for the full event study, rule-change test and power audit; the Journal of
-  Sports Analytics has the best topical fit and no page limit but charges an
-  article processing charge. The main revision risk is the absence of physical
-  pitch data, mitigated by framing the contribution as identification rather than
-  measurement.
+- `paper/PAPER_IEEE_CAI.md` — six-page double-blind manuscript for **IEEE CAI
+  2027** (six pages including figures and references; eight with fee). IEEE
+  conference layout: 10 pt Times body, 8 pt tables and references, 0.625 in side
+  margins, five compact tables, one single-column figure and 21 references.
+  Built to `paper/IEEE_CAI_2027_anonymous.docx` and `.pdf` with
+  `python paper/build_paper_docx.py` plus the Word COM export script; Fig. 1 is
+  regenerated at printed size by `python paper/make_fig1.py`.
+- `reports/PAPER_DRAFT.md` — long-form draft (nine tables, Appendix A) retained
+  as the source narrative; the six-page manuscript is the submission version.
+- The main revision risk remains the absence of physical pitch data, mitigated
+  by framing the contribution as identification rather than measurement. The
+  paper reports five tables rather than nine: permutation null, phase
+  coefficients, exact decomposition, new-ball ladder and across-innings stress
+  test.
+- **Similarity check (2026-11-30).** The closest prior work is now cited:
+  Crowther et al. (2020) on spin behaviour across contrasting soils, Connor et
+  al. (2019) on first- versus second-innings batting, Pandey (2026) on context
+  versus a spatial wicket hotspot, and James et al. (2005) on predicting pace
+  from combined surface measurements. A five-gram overlap check against the
+  three closest abstracts finds only quoted technical phrases (2.9% of the
+  Crowther abstract, 3.2% of Pandey, 0% of Connor); there is no prose overlap.
+- **Stronger validation model (2026-11-30).** `src/improve_predictive_model.py`
+  reruns the expanding-window test with cubic splines in age and match state,
+  phase-specific age and spin slopes, and venue-by-phase effects. Held-out
+  weighted MSE falls by 1.9% on average (up to 3.4%; eleven of twelve cells),
+  but the age-by-spin term's gain falls from a maximum of +0.153% to +0.043%.
+  Output: `models/pitch_dynamics/wear_predictive_gain_flexible.csv`.
 - Figures: `reports/figures/fig1`–`fig6` from
   `python src\make_dynamics_figures.py`. `fig5` is the naive-versus-continuing-bowler
   event study; `fig6` is the format-era rule comparison.

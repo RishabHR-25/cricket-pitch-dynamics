@@ -269,18 +269,20 @@ never as a physical pitch measurement. The headline identification result is
 negative. The naive second-new-ball jump at over 80 (+0.0148 pace dot share) is a
 change of personnel: it is +0.0487 in the 472 matches where no pace bowler bowls
 on both sides of the boundary and −0.0005 in the 405 where one does, and the pace
-share of deliveries rises from 40% to 74% at the boundary. The smooth gradient is
+share of deliveries rises from 38% to 74% at the boundary. The smooth gradient is
 not composition either: an exact decomposition writes the pooled coefficient as
 a variance-weighted average of a within-bowler and a between-bowler slope, and the
 composition term is +0.00002 in T20 and negative in ODI and Test. The across-innings
 Test contrast, the last candidate, is +0.0122 pooled but +0.0035 (p=0.14) when each
 side's second innings is compared with its own first. The October
-2011 two-new-ball rule leaves the ODI age gradient unchanged. Write-up:
-`reports/PAPER_DRAFT.md` and Section 7.10 of
-`reports/EL_Phase1_Report_Content.md`. The paper is in standard IEEE conference
-format in Markdown (author block, Abstract and Index Terms, Roman-numeral
-sections, TABLE I–IX, Fig. 1, Appendix A); it is not yet a compiled PDF, and the
-target venue is still to be chosen.
+2011 two-new-ball rule leaves the ODI age gradient unchanged. A flexible
+out-of-sample model (splines, phase-specific slopes, venue-by-phase effects)
+lowers held-out MSE by 1.9% on average but leaves the wear term at most +0.043%
+(`src/improve_predictive_model.py`). Write-up: `paper/PAPER_IEEE_CAI.md` and
+`paper/IEEE_CAI_2027_anonymous.pdf`, a six-page double-blind submission for
+IEEE CAI 2027 with five tables, one figure and 21 references, built by
+`python paper/build_paper_docx.py` and Word COM; the long-form draft is
+`reports/PAPER_DRAFT.md`.
 
 ## Dashboard prototype (Pitch Brief)
 
