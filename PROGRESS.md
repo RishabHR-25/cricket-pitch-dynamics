@@ -556,6 +556,36 @@ per-match forecasts in `data/processed/toss_backtest_predictions.csv`.
   Carlo posterior with a 512-point quantile grid; on 300 random Beta pairs the
   maximum absolute difference was 0.00014.
 
+## Dashboard refinements (2026-11-30)
+
+The Pitch Brief gained five user-facing changes, all reading the same committed
+artifacts:
+
+- **Toss and build-up sensitivity.** The Match brief re-scores the selected
+  fixture under the opposite toss call and under the dry and wet build-up
+  scenarios, showing each class probability and the change in the expected
+  class. It is an association panel, not a causal claim.
+- **Downloadable brief.** A Markdown export records the fixture, assumptions,
+  model view, top local drivers, audit summary and the proxy-label caveat.
+- **Per-class reliability.** The model card groups out-of-fold predictions by
+  predicted class and reports n, mean confidence, observed precision and the
+  confidence gap, complementing the per-class recall table.
+- **Flexible-baseline audit result.** The Method tab now reports the T20 runs
+  gain, the best of twelve cells under the linear baseline (+0.153%) and the
+  flexible baseline (+0.043%), using
+  `models/pitch_dynamics/wear_predictive_gain_flexible.csv`.
+- **Archive freshness.** The sidebar shows the latest match date and labelled
+  match count, so a reader can see how stale the committed snapshot is.
+
+`tests/test_dashboard_app.py` wraps `streamlit.testing.v1.AppTest` in three
+pytest cases: default brief, ODI switch and the download/sensitivity controls.
+All three pass in about 30 s:
+
+```powershell
+python -m pytest tests/test_dashboard_app.py -q
+```
+
+
 Verdict: the venue-specific toss lean is descriptive history, not a validated
 prediction. The tab now calls it a "historical lean", shows the backtest warning
 under the call, and the Method tab reports the numbers. The line-ups remain

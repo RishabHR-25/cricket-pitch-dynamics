@@ -312,6 +312,20 @@ default and follows the theme chosen in Streamlit's settings menu. Requires
 `streamlit`, `xgboost`, `scikit-learn`, `pandas`, `numpy`, `scipy` and
 `matplotlib`.
 
+The brief now includes a **toss and build-up sensitivity panel** (re-scores the
+same fixture under the opposite toss call and the dry/wet build-up scenarios), a
+**downloadable Markdown brief**, a **per-class reliability table** (predicted
+n, mean confidence, observed precision and confidence gap) on the model card,
+the **flexible-baseline result** in the Method audit, and a sidebar caption
+showing how fresh the archive is. Smoke tests use Streamlit's own harness:
+
+```powershell
+python -m pytest tests/test_dashboard_app.py -q
+```
+
+The three cases assert that the default brief, the ODI format switch and the
+download/sensitivity controls render without exceptions.
+
 **Toss advisor validation.** `src/backtest_toss_advisor.py` replays the shipped
 rule with prior-only expanding windows from 2010. Of 15,653 evaluable matches it
 made 260 clear calls (1.7%). Across 89 forward windows at 8 venues the call

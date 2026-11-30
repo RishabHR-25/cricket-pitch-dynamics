@@ -195,6 +195,7 @@ def load_dynamics() -> dict[str, pd.DataFrame]:
         "robustness": "wear_robustness.csv",
         "persistence": "wear_persistence.csv",
         "gain": "wear_predictive_gain.csv",
+        "gain_flexible": "wear_predictive_gain_flexible.csv",
         "across": "wear_across_innings_stress.csv",
         "power": "wear_power_audit.csv",
         "specifications": "wear_specifications.csv",
@@ -544,6 +545,10 @@ st.markdown(
 
 # ----------------------------- Sidebar ------------------------------------- #
 st.sidebar.markdown("### Build a brief")
+st.sidebar.caption(
+    f"Archive through {matches['date'].max():%d %b %Y} · "
+    f"{len(matches):,} labelled matches"
+)
 match_type = st.sidebar.selectbox("Format", FORMATS, index=0)
 
 format_venues = venue_directory[venue_directory["match_type"].eq(match_type)].copy()
@@ -728,6 +733,73 @@ with tab_brief:
         "Probabilities are model agreement with the rule-derived label, not a physical pitch reading."
     )
 
+    with st.expander("Sensitivity: toss and build-up", expanded=False):
+        def rescore(toss_value: str, scenario_value: str) -> np.ndarray:
+            weather_variant = apply_scenario(weather_base, scenario_value)
+            variant = build_feature_row(
+                card,
+                history_values,
+                weather_variant,
+                match_date,
+                toss_value,
+                gender,
+                team_type,
+                latest["venue"],
+                latest["venue_id"],
+                latest["city"],
+            )
+            return predict_probabilities(model, card, variant)
+
+        scenarios = [("This brief", toss_choice, scenario)]
+        scenarios.append(
+            (
+                "If you bat" if toss_choice.lower() == "field" else "If you field",
+                "Bat" if toss_choice.lower() == "field" else "Field",
+                scenario,
+            )
+        )
+        if scenario != "Dry build-up":
+            scenarios.append(("Dry build-up", toss_choice, "Dry build-up"))
+        if scenario != "Wet build-up":
+            scenarios.append(("Wet build-up", toss_choice, "Wet build-up"))
+
+        rows = []
+        for label, toss_value, scenario_value in scenarios:
+            values = rescore(toss_value, scenario_value)
+            rows.append(
+                {
+                    "Scenario": label,
+                    **{
+                        cls: float(value) * 100
+                        for cls, value in zip(card["class_order"], values)
+                    },
+                    f"Change in {predicted_class}": float(
+                        values[predicted_index] - probabilities[predicted_index]
+                    )
+                    * 100,
+                }
+            )
+        sensitivity = pd.DataFrame(rows)
+        st.dataframe(
+            sensitivity,
+            hide_index=True,
+            width="stretch",
+            column_config={
+                **{
+                    cls: st.column_config.NumberColumn(format="%.1f%%")
+                    for cls in card["class_order"]
+                },
+                f"Change in {predicted_class}": st.column_config.NumberColumn(
+                    format="%+.1f pp"
+                ),
+            },
+        )
+        st.caption(
+            "Each row re-scores the same fixture while changing one input. The last "
+            "column is the change in the expected class's probability, in percentage "
+            "points. These are model associations, not causal effects."
+        )
+
     left, right = st.columns([1.15, 1])
 
     with left:
@@ -902,6 +974,47 @@ with tab_brief:
         </div>
         """,
         unsafe_allow_html=True,
+    )
+
+    driver_text = "\n".join(
+        f"- {row.label}: {row.contribution:+.3f}"
+        for row in contributions.head(5).itertuples()
+    )
+    brief_text = "\n".join(
+        [
+            f"# Pitch Brief — {latest['venue']}",
+            "",
+            f"- Format: {match_type}",
+            f"- Date: {match_date:%d %b %Y}",
+            f"- Gender / team type: {gender} / {team_type}",
+            f"- Toss assumption: {toss_choice.lower()}",
+            f"- Build-up scenario: {scenario}",
+            "",
+            "## Model view (proxy label, not a pitch measurement)",
+            f"- Expected class: {predicted_class}",
+            *[
+                f"- {cls}: {value:.1%}"
+                for cls, value in zip(card["class_order"], probabilities)
+            ],
+            f"- Rolling-origin macro-F1: {card['rolling_cv']['pooled_macro_f1']:.3f}",
+            "",
+            "## Top local drivers",
+            driver_text,
+            "",
+            "## Audit",
+            "The dot-share gradient is precise but not identified as surface wear. "
+            "Runs per ball reverses sign by phase, the second-new-ball jump is "
+            "bowler selection, and the per-match slope does not persist across innings.",
+            "",
+            "Probabilities are agreement with a rule-derived behavioural label. "
+            "They are not a forecast, a betting tool, or a physical pitch reading.",
+        ]
+    )
+    st.download_button(
+        "Download this brief (Markdown)",
+        brief_text,
+        file_name=f"pitch_brief_{match_type.lower()}_{match_date:%Y%m%d}.md",
+        mime="text/markdown",
     )
 
 # ============================= Toss advisor =============================== #
@@ -1545,10 +1658,60 @@ with tab_model:
         )
         st.dataframe(matrix_table, width="stretch")
 
-    section("Calibration", "Does a 70% prediction happen 70% of the time?")
+    section(
+        "Reliability by predicted class",
+        "Grouped by what the model predicted, not by the observed label",
+    )
     confidence = predictions[
         ["probability_batting", "probability_pace", "probability_spin"]
     ].max(axis=1)
+    reliability = (
+        pd.DataFrame(
+            {
+                "Predicted class": predictions["y_pred"].astype(str),
+                "Confidence": confidence,
+                "Correct": predictions["y_true"].eq(predictions["y_pred"]),
+            }
+        )
+        .groupby("Predicted class", observed=True)
+        .agg(
+            n=("Correct", "size"),
+            mean_confidence=("Confidence", "mean"),
+            accuracy=("Correct", "mean"),
+        )
+        .rename(
+            columns={
+                "n": "Predicted n",
+                "mean_confidence": "Mean confidence",
+                "accuracy": "Observed precision",
+            }
+        )
+    )
+    reliability["Confidence gap"] = (
+        reliability["Mean confidence"] - reliability["Observed precision"]
+    )
+    reliability = reliability.reindex(
+        [label for label in CLASS_ORDER if label in reliability.index]
+    )
+    st.dataframe(
+        reliability.reset_index(),
+        hide_index=True,
+        width="stretch",
+        column_config={
+            "Predicted n": st.column_config.NumberColumn(format="%d"),
+            "Mean confidence": st.column_config.NumberColumn(format="%.3f"),
+            "Observed precision": st.column_config.NumberColumn(format="%.3f"),
+            "Confidence gap": st.column_config.NumberColumn(format="%+.3f"),
+        },
+    )
+    st.caption(
+        "Observed precision is the share of that class's predictions that were "
+        "correct. A positive confidence gap means the model is over-confident for "
+        "that class; a negative gap means it is under-confident. This complements "
+        "the per-class recall in the class report."
+    )
+
+    section("Calibration", "Does a 70% prediction happen 70% of the time?")
     correct = predictions["y_true"].eq(predictions["y_pred"])
     bins = np.linspace(0.3, 1.0, 8)
     bucket = pd.cut(confidence, bins=bins, include_lowest=True)
@@ -1694,6 +1857,10 @@ with tab_method:
         dynamics["gain"]["match_type"].eq("T20")
         & dynamics["gain"]["outcome"].eq("runs_per_ball")
     ].iloc[0]
+    max_gain = dynamics["gain"]["relative_improvement"].max()
+    max_gain_flexible = dynamics["gain_flexible"][
+        "wear_relative_improvement"
+    ].max()
 
     placebo_dot = dynamics["placebo"][
         dynamics["placebo"]["outcome"].eq("dot_share")
@@ -1757,9 +1924,11 @@ with tab_method:
             ],
             [
                 "6. Prediction",
-                "Add the per-innings slope to a held-out model",
-                f"Relative MSE gain {t20_gain['relative_improvement'] * 100:.3f}% "
-                f"(95% CI {t20_gain['ci_low'] * 100:+.3f}% to {t20_gain['ci_high'] * 100:+.3f}%)",
+                "Add the age × spin term to linear and flexible held-out models",
+                f"T20 runs {t20_gain['relative_improvement'] * 100:+.3f}% (95% CI "
+                f"{t20_gain['ci_low'] * 100:+.3f}% to {t20_gain['ci_high'] * 100:+.3f}%); "
+                f"best of 12 cells +{max_gain * 100:.3f}% linear, "
+                f"+{max_gain_flexible * 100:.3f}% flexible",
             ],
         ],
         columns=["Check", "What is done", "Result"],
@@ -1769,7 +1938,10 @@ with tab_method:
         "The verdict is not that the gradient is absent. It is that a precise gradient "
         "does not identify a surface process. The last candidate — the across-innings "
         "Test contrast — is reported as unresolved: its strict interval excludes the "
-        "pooled magnitude but includes zero, and two thirds of it is composition."
+        "pooled magnitude but includes zero, and two thirds of it is composition. "
+        "The flexible baseline adds cubic splines in age and match state, phase-specific "
+        "age and spin slopes and venue-by-phase effects; it lowers held-out error by "
+        "1.9% on average but leaves the wear gain below 0.05%."
     )
 
     section("Toss & line-ups")
