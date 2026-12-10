@@ -45,8 +45,11 @@ Research on cricket analytics splits into three streams: physical measurement of
 | Chakraborty et al. (2024) | T20 (Twenty20) winners; logistic regression, support vector machine, random forest, decision tree and XGBoost | Random forest best, 84.06% accuracy | Predicts the winner, not the pitch |
 | Shah et al. (2025) | 458 T20Is, 2005–2024; seven classifiers; venue, toss, pitch and rankings | Random forest and decision tree best for high run chases | Pitch is an input, not an output |
 | Bhatnagar and Bhatnagar (2025) | Indian Premier League (IPL) 2008–2024; automated machine learning, explainable artificial intelligence, weather and large-language-model reads of pitch reports | Pitch reports and pre-match factors help classify first-innings scores | Relies on subjective pitch reports and is IPL-only |
+| James et al. (2004, 2005) | County grounds; playing performance characterised, then eleven grounds with combined friction, hardness and restitution measured; regression | Pace predicted from surface measurements | Requires on-site instruments; not learned from ball-by-ball data |
+| Crowther et al. (2020) | Two contrasting soils; spin-bowling machine and high-speed video | The higher-sand pitch reflected the ball more slowly and produced larger deviation | Laboratory scale; only two pitches, no match outcomes |
+| Connor et al. (2019) | Sheffield Shield first and second innings; batting performance | First-innings batting superiority | Surface not measured, so deterioration is inferred rather than observed |
 
-Three trends emerge. Tree ensembles (random forest and gradient boosting) repeatedly win tabular comparisons; explainable methods are becoming standard; and the newest work tries to combine structured data with unstructured pitch reports. The gap is consistent: existing work treats the pitch as an **input** or predicts the **result**, while the pitch itself remains unmeasured.
+Three trends emerge. Tree ensembles (random forest and gradient boosting) repeatedly win tabular comparisons; explainable methods are becoming standard; and the newest work tries to combine structured data with unstructured pitch reports. A separate, smaller stream measures surfaces directly, and it shows that surface properties are measurable but only with on-site equipment, while innings-level studies infer deterioration without observing the surface itself. The gap is consistent: existing work treats the pitch as an **input** or predicts the **result**, while the pitch itself remains unmeasured.
 
 ### 2.3 Research gap and contribution
 
@@ -167,6 +170,8 @@ The coefficient of interest is **beta3**, the extra change per over for spin rel
 Three specifications are reported. The **match fixed-effects** specification is the headline. The **match x innings** specification is stricter and uses only within-innings variation. The **match-use** specification replaces innings age with total legal balls bowled in the match, which is the physically correct wear clock for Test cricket because later innings inherit the surface used earlier.
 
 The identifying assumption is stated plainly: within a phase, and conditional on match state, a change in the relative effectiveness of spin and pace as the ball ages is evidence of surface change. That assumption is too strong on its own, because the ball also changes: a new ball swings and seams, and that advantage decays within a few overs. The pooled coefficient therefore mixes **ball condition** with **pitch condition**, and neither a phase decomposition nor a smooth time trend can separate them; holding the bowler fixed removes only one of the remaining alternatives. Tactics, batter risk and bowler selection are further alternative explanations, so the analysis includes (i) a randomisation placebo that reallocates bowling styles within innings, together with a null-imposed wild cluster bootstrap that corrects the placebo's mis-centring, (ii) per-phase estimates, (iii) a cross-innings persistence test on the same pitch, (iv) convergent-validity tests against venue spin-friendliness and pre-match moisture, (v) an out-of-sample predictive check, (vi) two ball-renewal natural experiments, the second new ball in Tests and the 2011 two-new-ball rule in One Day Internationals, and (vii) a delivery-level within-bowler specification, and (viii) a restriction ladder for the across-innings contrast, all analysed in Section 7.10. None of these measures the pitch physically; together they test whether the inferred state behaves like a pitch state.
+
+The inference follows established design-based practice. Randomisation is the reference null for a placebo test, so the reallocation of bowling styles is judged against an explicit randomisation distribution (Fisher, 1935; Rosenbaum, 2002), and the failure of that null to centre on zero is what motivates the null-imposed bootstrap. With heterogeneous units, a two-way fixed-effects coefficient is a weighted average of unit-specific effects rather than a single structural parameter (de Chaisemartin and D'Haultfœuille, 2020), which is why the phase decomposition and the bowler-fixed specification are reported alongside the pooled estimate. Standard errors are clustered at the match level, and multiway corrections are treated as robustness checks rather than afterthoughts (Cameron et al., 2011). None of these corrections substitutes for a physical measurement; they only make the non-identification explicit.
 
 ## 5. Project Execution
 
@@ -1086,6 +1091,20 @@ coefficient is not and the report says so.
 [13] G. Sood and D. Willis, "Fairly random: The impact of winning the toss on the probability of winning," arXiv:1605.08753, 2016.
 
 [14] International Cricket Council, "David Richardson answers your questions," 4 October 2011. [Online]. Available: https://www.icc-cricket.com/news/david-richardson-answers-your-questions
+
+[15] D. M. James, M. J. Carré, and S. J. Haake, "Predicting the playing character of cricket pitches," *Sports Engineering*, vol. 8, no. 4, pp. 193–207, 2005, doi: 10.1007/BF02844162.
+
+[16] R. H. Crowther, A. D. Gorman, W. A. Spratford, M. G. Sayers, and A. Kountouris, "Examining environmental constraints in sport: Spin characteristics of two cricket pitches with contrasting soil properties," *European Journal of Sport Science*, vol. 20, no. 8, pp. 1005–1012, 2020, doi: 10.1080/17461391.2019.1691269.
+
+[17] J. D. Connor, W. H. Sinclair, A. S. Leicht, and K. Doma, "Analysis of cricket ball type and innings on state level cricket batter's performance," *Frontiers in Psychology*, vol. 10, art. 2347, 2019, doi: 10.3389/fpsyg.2019.02347.
+
+[18] C. de Chaisemartin and X. D'Haultfœuille, "Two-way fixed effects estimators with heterogeneous treatment effects," *American Economic Review*, vol. 110, no. 9, pp. 2964–2996, 2020.
+
+[19] R. A. Fisher, *The Design of Experiments*. Edinburgh, U.K.: Oliver & Boyd, 1935.
+
+[20] P. R. Rosenbaum, *Observational Studies*, 2nd ed. New York, NY, USA: Springer, 2002.
+
+[21] A. C. Cameron, J. B. Gelbach, and D. L. Miller, "Robust inference with multiway clustering," *Journal of Business & Economic Statistics*, vol. 29, no. 2, pp. 238–249, 2011.
 
 ## Appendix A — Glossary of Abbreviations
 

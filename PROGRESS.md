@@ -698,3 +698,10 @@ The long-form report `reports/PAPER_DRAFT.md` was synchronised to the same
 Citations were renumbered consistently and the Related Work section cites the
 four added works (James 2005, Crowther 2020, Connor 2019, Pandey 2026); every
 entry is cited and every cited number has an entry.
+
+The Phase-I report `reports/EL_Phase1_Report_Content.md` was also expanded from
+14 to 21 references. Three direct-measurement and innings studies (James et al.
+2004/2005, Crowther et al. 2020, Connor et al. 2019) were added to the
+literature-review table, and four methodological references (de Chaisemartin and
+D'Haultfœuille 2020, Fisher 1935, Rosenbaum 2002, Cameron et al. 2011) were
+added to the dynamics-estimator section. Every entry is cited in the body.
