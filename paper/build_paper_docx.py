@@ -419,6 +419,12 @@ def main() -> None:
         first_after_heading = False
         index += 1
 
+    props = doc.core_properties
+    props.author = ""
+    props.last_modified_by = ""
+    props.title = title
+    props.comments = ""
+
     doc.save(OUTPUT)
     print(f"wrote {OUTPUT}")
 

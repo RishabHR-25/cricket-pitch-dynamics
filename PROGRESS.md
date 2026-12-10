@@ -669,3 +669,26 @@ spends no weather quota.
 3. After training, inspect `models/pitch_proxy/*/metrics.json` and the
    `weather_coverage_fraction` field to confirm the weather join actually
    improved out-of-time performance rather than adding noise.
+
+## Manuscript revision (December 2026)
+
+`paper/PAPER_IEEE_CAI.md` was rewritten in plain declarative prose to remove
+em-dashes, colon-led lists, bold run-in headings and antithesis constructions.
+Every number, table, equation, figure, citation and section was retained; the
+build still produces six pages, five tables, one figure and 21 references.
+
+Similarity check (after the rewrite). Five-gram overlap between the manuscript
+and the closest prior abstracts is 0.000% for Crowther et al. (2020), Connor et
+al. (2019) and Pandey (2026); no verbatim run of 12 or more words is shared with
+any of them. Targeted exact-phrase web searches returned no matching source.
+
+AI-detector measurements. Sapling scored the abstract at 92.6% (down from 96.0%
+before the rewrite); ZeroGPT scored it 100% before and after. Human-written
+control abstracts from Crowther (2020), Vaswani et al. (2017) and Callaway and
+Sant'Anna (2018) score 0% on ZeroGPT, so the detector is not simply reacting to
+length or numeric density. Detectors of this kind remain unreliable for edited
+academic prose and are not used as an acceptance criterion. The Acknowledgment
+retains the disclosure of AI assistance with prose editing.
+
+Metadata for the double-blind build is neutral: the DOCX and PDF carry no author
+name, and the PDF author field is empty.
