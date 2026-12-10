@@ -946,9 +946,9 @@ claim that the within-innings coefficient measures an individual pitch.
 
 ## 9. Prototype (Software)
 
-### 9.1 Prototype description
+### 9.1 Prototype architecture
 
-The prototype is a command-line software system with five modules:
+The prototype has two layers. The first is a reproducible command-line pipeline that turns the raw archive into labels, features, models and validation artifacts. The second is an interactive dashboard, **Pitch Brief**, that presents a pre-match brief from the committed artifacts without retraining or writing to the data. The pipeline is organised into the following modules:
 
 | Module | Function |
 | --- | --- |
@@ -962,6 +962,18 @@ The prototype is a command-line software system with five modules:
 | `src/audit_datasets.py` | Checks match coverage, value ranges, duplicates and geocoding; writes a readiness report |
 
 Outputs are plain CSV (comma-separated values) and JSON files, so they can be inspected without the code. The weather cache is content-addressed: a batch's filename is a hash of its coordinates and date range, which makes restarts exact and prevents silent recomputation.
+
+The dashboard is a Streamlit application (`dashboard/app.py`) with five tabs. It reads only the committed CSVs and joblib models, so a reviewer can inspect a result without rerunning the pipeline. The sidebar selects the format, venue, fixture date and toss decision, and every feature is cut off at the chosen date so a brief cannot leak later results. The tabs are:
+
+| Tab | What it shows |
+| --- | --- |
+| Match brief | The expected proxy class with class probabilities, local driver contributions, a venue snapshot and the recent matches behind the estimate |
+| Toss and line-ups | A venue and format prior on batting or fielding first, with posterior intervals, a backtested verdict and editable line-ups |
+| Pitch dynamics | The age × spin coefficient, its phase decomposition, the ball-age curves and the venue-tercile estimates |
+| Model card | Rolling-origin macro-F1, the per-class report, the confusion matrix, reliability by predicted class and a calibration curve |
+| Method and caveats | The proxy label rule, the estimation unit, the six identification checks and the commands that reproduce every artifact |
+
+Figures 8 to 12 in Section 11 are screenshots of the running prototype. They were captured at 1600 × 2200 from the committed artifacts; the example is a men's T20 international brief for Kingsmead, Durban, with a fixture date of 10 December 2026. The interface repeats the central limitation on every tab: the model predicts agreement with a rule-derived label and does not measure the pitch.
 
 ### 9.2 Development process
 
@@ -1021,31 +1033,53 @@ The figures below summarise the problem, the method, the data coverage and the p
 
 **Figure 7 — Proposed output.** The toss recommendation card with drivers and confidence.
 
+Figures 8 to 12 are screenshots of the running prototype described in Section 9. They were captured at 1600 × 2200 from the committed artifacts; the example is a men's T20 international brief for Kingsmead, Durban, with a fixture date of 10 December 2026.
+
+![Dashboard match brief](reports/figures/dashboard_1_match_brief.png)
+
+**Figure 8 — Dashboard, match brief.** The expected proxy class for the selected fixture, with class probabilities, local drivers and the venue history behind the estimate. The banner repeats that the label is a proxy, not a pitch measurement.
+
+![Dashboard toss and line-ups](reports/figures/dashboard_2_toss_lineups.png)
+
+**Figure 9 — Dashboard, toss and line-ups.** The historical toss lean at the venue, its posterior interval and the backtested verdict, with editable line-ups for both sides.
+
+![Dashboard pitch dynamics](reports/figures/dashboard_3_pitch_dynamics.png)
+
+**Figure 10 — Dashboard, pitch dynamics.** The pooled age × spin coefficient, its phase decomposition, the descriptive ball-age curves and the venue-tercile estimates.
+
+![Dashboard model card](reports/figures/dashboard_4_model_card.png)
+
+**Figure 11 — Dashboard, model card.** Rolling-origin performance, the out-of-fold class report, the confusion matrix, reliability by predicted class and the calibration curve.
+
+![Dashboard method and caveats](reports/figures/dashboard_5_method_caveats.png)
+
+**Figure 12 — Dashboard, method and caveats.** The proxy label rule, the estimation unit, the six identification checks and the commands that reproduce every artifact.
+
 The next six figures are generated directly from the ball-by-ball analysis and are the visual evidence for Sections 7.8 to 7.10.
 
 ![Wear curves](reports/figures/fig1_wear_curves.png)
 
-**Figure 8 — Wear curves.** Scoring rate and dot-ball share by ball age for spin and pace, in each format. This is descriptive and does not adjust for phase composition; the adjusted estimates are in Table 7.7.
+**Figure 13 — Wear curves.** Scoring rate and dot-ball share by ball age for spin and pace, in each format. This is descriptive and does not adjust for phase composition; the adjusted estimates are in Table 7.7.
 
 ![Specification forest](reports/figures/fig2_specification_forest.png)
 
-**Figure 9 — Specification forest.** The age x spin coefficient under each fixed-effect specification, with 95% confidence intervals. Agreement across specifications, not the size of any single estimate, is the point.
+**Figure 14 — Specification forest.** The age x spin coefficient under each fixed-effect specification, with 95% confidence intervals. Agreement across specifications, not the size of any single estimate, is the point.
 
 ![Convergent validity](reports/figures/fig3_convergent_validity.png)
 
-**Figure 10 — Convergent validity.** The age x spin estimate by venue spin-friendliness tercile and by pre-match dry days.
+**Figure 15 — Convergent validity.** The age x spin estimate by venue spin-friendliness tercile and by pre-match dry days.
 
 ![Per-phase estimates](reports/figures/fig4_phase_estimates.png)
 
-**Figure 11 — Per-phase estimates.** The same coefficient re-estimated inside each phase. The pooled effect is not uniform across phases, which is why the report reads the phase decomposition as a diagnostic rather than a footnote.
+**Figure 16 — Per-phase estimates.** The same coefficient re-estimated inside each phase. The pooled effect is not uniform across phases, which is why the report reads the phase decomposition as a diagnostic rather than a footnote.
 
 ![Second-new-ball event study](reports/figures/fig5_new_ball_discontinuity.png)
 
-**Figure 12 — Second-new-ball event study.** Dot-ball share in two-over bins relative to overs 78-79. Grey: all deliveries, with match fixed effects. Blue: bowlers who bowl on both sides of the boundary, within the same bowler and innings. The naive series bumps at the boundary; the continuing-bowler series declines through it. The bump is the return of the frontline seamers, not the new ball, and the blue series changes the sample as well as the fixed effect, which is why Table 7.13 reports each change separately.
+**Figure 17 — Second-new-ball event study.** Dot-ball share in two-over bins relative to overs 78-79. Grey: all deliveries, with match fixed effects. Blue: bowlers who bowl on both sides of the boundary, within the same bowler and innings. The naive series bumps at the boundary; the continuing-bowler series declines through it. The bump is the return of the frontline seamers, not the new ball, and the blue series changes the sample as well as the fixed effect, which is why Table 7.13 reports each change separately.
 
 ![Two-new-ball rule](reports/figures/fig6_two_new_ball_rule.png)
 
-**Figure 13 — Two-new-ball rule.** Age x spin coefficient for dot-ball share in ODI and in the T20 control, before and after October 2011. The ODI gradient does not fall when each ball is in play for half as many overs, which is what a ball-ageing explanation requires.
+**Figure 18 — Two-new-ball rule.** Age x spin coefficient for dot-ball share in ODI and in the T20 control, before and after October 2011. The ODI gradient does not fall when each ball is in play for half as many overs, which is what a ball-ageing explanation requires.
 
 ## 12. Outcome of the Work
 

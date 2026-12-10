@@ -705,3 +705,10 @@ The Phase-I report `reports/EL_Phase1_Report_Content.md` was also expanded from
 literature-review table, and four methodological references (de Chaisemartin and
 D'Haultfœuille 2020, Fisher 1935, Rosenbaum 2002, Cameron et al. 2011) were
 added to the dynamics-estimator section. Every entry is cited in the body.
+
+Five screenshots of the running Streamlit dashboard (`dashboard/app.py`) were
+captured at 1600 x 2200 from the committed artifacts and added as Figures 8-12
+in Section 11; the Prototype section now describes the dashboard architecture
+and points to them. The figures were renumbered so that Figures 1-18 remain in
+order of appearance. The dashboard screenshots are stored in
+`reports/figures/dashboard_*.png`.
