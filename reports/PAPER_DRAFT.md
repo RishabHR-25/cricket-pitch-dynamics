@@ -144,17 +144,30 @@ prediction tests. Composition is one alternative removed, not the explanation.
 
 **Pitch measurement.** The direct literature is small and instrument-based. Adams
 et al. [1] measured bounce, hardness and friction on 92 County Championship
-pitches and compared the readings with umpires' ratings; James et al. [2]
-characterised the playing performance of county surfaces. Both establish that
-surface properties are measurable, and both require on-site equipment that no
-public archive provides. Our work is the complement: what can be inferred
-without instruments, and what cannot.
+pitches and compared the readings with umpires' ratings. James et al. [2], [3]
+characterised the playing performance of county surfaces and predicted pace from
+combined friction, hardness and restitution measurements at 11 grounds. Crowther
+et al. [4] used a spin-bowling machine on two contrasting soils and found slower
+reflection and larger deviation on the higher-sand pitch. These studies establish
+that surface properties are measurable, and all of them require on-site
+equipment that no public archive provides. Our work is the complement: what can
+be inferred without instruments, and what cannot.
+
+**Innings effects and context.** Connor et al. [5] compare first and second
+innings in the Sheffield Shield and report first-innings batting superiority, but
+they do not measure the surface, so deterioration remains an inference. Pandey
+[6] is the closest methodological analogue: a ball-tracking model that partitions
+a spatial wicket hotspot into location and match context under match-grouped
+cross-validation, and finds that the hotspot is largely a proxy for context. Our
+question is temporal and our archive has no tracking data, but the logic is the
+same: a descriptive pattern is split into context and the variable of interest,
+and we add the identification audit that a predictive ladder cannot supply.
 
 **Prediction from open data.** A larger literature predicts results rather than
-surfaces. Morley and Thomas [3] model home advantage in English one-day cricket,
-Sood and Willis [4] estimate the toss effect across more than 41,000 matches,
-Chakraborty et al. [5] and Shah et al. [6] compare classifiers for T20 outcomes,
-and Bhatnagar and Bhatnagar [7] combine automated machine learning with pitch
+surfaces. Morley and Thomas [7] model home advantage in English one-day cricket,
+Sood and Willis [8] estimate the toss effect across more than 41,000 matches,
+Chakraborty et al. [9] and Shah et al. [10] compare classifiers for T20 outcomes,
+and Bhatnagar and Bhatnagar [11] combine automated machine learning with pitch
 reports to classify first-innings scores. Venue behaviour profiles — grounds
 ranked by average score, wicket rate or spin share — are a common construct in
 this literature and in practice. They are descriptive and, because no surface
@@ -166,21 +179,21 @@ change.
 First, fixed effects remove level differences but not composition: when units are
 heterogeneous, a within-group coefficient is a weighted average of unit-specific
 effects, which is the critique of two-way fixed-effects estimators under
-heterogeneous effects [8]. Second, randomisation inference is valid only when
-treatment assignment is exchangeable within the randomisation unit [9], [10],
-and the modern formulation makes the assignment mechanism explicit [11]; when the
+heterogeneous effects [12]. Second, randomisation inference is valid only when
+treatment assignment is exchangeable within the randomisation unit [13], [14],
+and the modern formulation makes the assignment mechanism explicit [15]; when the
 unit is an innings and the outcome depends on over number, the null is not
 centred on zero. Third, sport provides bundled natural experiments. A boundary
 design identifies a discontinuity in treatment, not the component of the bundle
-that causes it [12], so a new-ball discontinuity is evidence about the new ball
+that causes it [16], so a new-ball discontinuity is evidence about the new ball
 *and* the attack and the field. Cluster-robust inference at match level follows
-[13]; the difference-in-differences design and its serial-correlation caveat
-follow [14].
+[17]; the difference-in-differences design and its serial-correlation caveat
+follow [18].
 
 ## III. Data
 
 **Ball-by-ball archive.** We use the Cricsheet archive of ball-by-ball scorecards
-[15], which covers international and major domestic competitions. The archive
+[19], which covers international and major domestic competitions. The archive
 holds 23,241 scorecards; restricting to T20, ODI and Test leaves **18,585
 matches and 6,776,668 deliveries**, played between December 2001 and November
 2026, across both genders.
@@ -206,8 +219,8 @@ more wickets, more dots, fewer boundaries.
 
 **Rule dates.** The second new ball in Tests is available after 80 overs
 throughout the sample. In ODIs, a mandatory ball change at the start of the 35th
-over applied before 1 October 2011 [17], when it was replaced by two new balls
-per innings, one from each end, used in alternate overs [16]. We use those dates
+over applied before 1 October 2011 [21], when it was replaced by two new balls
+per innings, one from each end, used in alternate overs [20]. We use those dates
 as given and verify the mechanics of both regimes: the pace share of deliveries
 jumps from 38% to 74% at over 80 in Tests, and each post-2011 ODI ball is in play
 for at most about 25 overs.
@@ -226,7 +239,7 @@ where $a_{c}=t+0.5$ is ball age in overs, $s_{c}=1$ for spin, $\alpha_{m}$ is a
 match (or match-by-innings, or match-by-innings-by-bowler) fixed effect, and
 $\mathbf{x}_{c}$ contains wickets lost, the run rate before the over and the mean
 balls faced by the batter. Cells are weighted by legal balls and standard errors
-are one-way cluster-robust at match level [13]. The coefficient of interest is
+are one-way cluster-robust at match level [17]. The coefficient of interest is
 $\delta$, the age-by-spin interaction.
 
 The interpretation of $\delta$ deserves care. A negative $\delta$ on runs per ball
@@ -266,7 +279,7 @@ sections explain why that reader would be wrong.
 ### A. The Permutation Null Is Mis-Centred
 
 The standard placebo reallocates spin and pace labels at random within each
-innings and refits the same specification [9], [10]. If the coefficient were
+innings and refits the same specification [13], [14]. If the coefficient were
 driven by style, the observed value should lie in the tail of the values produced
 by random allocation. That logic fails here, because the permutation does not
 sample under the null: it reallocates the regressor and changes its joint
@@ -481,7 +494,7 @@ We estimate an event study in two-over bins relative to overs 78-79, on 162,467
 Test deliveries in overs 72-87. The naive specification holds the match fixed and
 lets the bowler mix change. Standard errors are clustered by match. The
 comparison is a check on what the boundary identifies, not a
-regression-discontinuity estimate of the new ball itself [12].
+regression-discontinuity estimate of the new ball itself [16].
 
 The obvious comparison would stop here: report the naive estimate, report a
 within-bowler estimate, and note that the sign reverses. That comparison is
@@ -550,12 +563,12 @@ sample as well as the fixed effect; Table VI reports each change separately.
 
 A second test asks whether the smooth gradient is ball ageing. From 1 October
 2011 each ODI innings has used two new balls, one from each end, in alternate
-overs [16]. Each ball is in play for at most about 25 overs instead of 50,
+overs [20]. Each ball is in play for at most about 25 overs instead of 50,
 so ball age accrues at half the rate per over of play, while the pitch wears at
 the same rate. If the gradient were driven by ball ageing it should halve.
 Table VII gives the answer, with T20 as a control for common period effects. The
 design is a difference-in-differences across format-era strata, estimated with
-separate within-format fits [14].
+separate within-format fits [18].
 
 **TABLE VII**
 
@@ -841,67 +854,44 @@ All code and derived artifacts are in the project repository.
 
 ## References
 
-[1] W. A. Adams, S. W. Baker, D. M. James, and R. J. Young, "Measuring and
-modelling the bounce and pace of County Championship cricket pitches,"
-*International Turfgrass Society Research Journal*, vol. 10, pp. 1021–1026, 2005.
+[1] W. A. Adams, S. W. Baker, D. M. James, and R. J. Young, "Measuring and modelling the bounce and pace of County Championship cricket pitches," *International Turfgrass Society Research Journal*, vol. 10, pp. 1021–1026, 2005.
 
-[2] D. M. James, M. J. Carré, and S. J. Haake, "The playing performance of county
-cricket pitches," *Sports Engineering*, vol. 7, no. 1, pp. 1–14, 2004.
+[2] D. M. James, M. J. Carré, and S. J. Haake, "The playing performance of county cricket pitches," *Sports Engineering*, vol. 7, no. 1, pp. 1–14, 2004.
 
-[3] B. Morley and D. Thomas, "An investigation of home advantage and other
-factors affecting outcomes in English one-day cricket matches," *Journal of
-Sports Sciences*, vol. 23, no. 3, pp. 261–268, 2005.
+[3] D. M. James, M. J. Carré, and S. J. Haake, "Predicting the playing character of cricket pitches," *Sports Engineering*, vol. 8, no. 4, pp. 193–207, 2005, doi: 10.1007/BF02844162.
 
-[4] G. Sood and D. Willis, "Fairly random: The impact of winning the toss on the
-probability of winning," arXiv:1605.08753, 2016.
+[4] R. H. Crowther, A. D. Gorman, W. A. Spratford, M. G. Sayers, and A. Kountouris, "Examining environmental constraints in sport: Spin characteristics of two cricket pitches with contrasting soil properties," *European Journal of Sport Science*, vol. 20, no. 8, pp. 1005–1012, 2020, doi: 10.1080/17461391.2019.1691269.
 
-[5] S. Chakraborty et al., "Cricket data analytics: Forecasting T20 match winners
-through machine learning," *International Journal of Knowledge-Based and
-Intelligent Engineering Systems*, vol. 28, no. 1, pp. 73–92, 2024,
-doi: 10.3233/KES-230060.
+[5] J. D. Connor, W. H. Sinclair, A. S. Leicht, and K. Doma, "Analysis of cricket ball type and innings on state level cricket batter's performance," *Frontiers in Psychology*, vol. 10, art. 2347, 2019, doi: 10.3389/fpsyg.2019.02347.
 
-[6] S. A. A. Shah, Q. Zaman, D. Wasim, J. Allohibi, A. A. Alharbi, and
-M. Shabbir, "Optimal model for predicting highest runs chase outcomes in T-20
-international cricket using modern classification algorithms," *Alexandria
-Engineering Journal*, vol. 114, pp. 588–598, 2025.
+[6] Y. Pandey, "Does the 'good length, outside off' wicket hotspot survive match context? A calibrated ball-tracking model for Twenty20 cricket, with a recency null and a validated where-to-bowl tool," in *Proc. 14th Int. Congr. Sport Sciences Research and Technology Support (icSPORTS)*, 2026, pp. 163–170, doi: 10.5220/0015306800004981.
 
-[7] M. Bhatnagar and M. Bhatnagar, "Analyzing key factors influencing IPL cricket
-scores using explainability and multimodal data," *Journal of Quantitative
-Analysis in Sports*, vol. 21, no. 3, pp. 253–267, 2025,
-doi: 10.1515/jqas-2025-0006.
+[7] B. Morley and D. Thomas, "An investigation of home advantage and other factors affecting outcomes in English one-day cricket matches," *Journal of Sports Sciences*, vol. 23, no. 3, pp. 261–268, 2005.
 
-[8] C. de Chaisemartin and X. D'Haultfœuille, "Two-way fixed effects estimators
-with heterogeneous treatment effects," *American Economic Review*, vol. 110,
-no. 9, pp. 2964–2996, 2020.
+[8] G. Sood and D. Willis, "Fairly random: The impact of winning the toss on the probability of winning," arXiv:1605.08753, 2016.
 
-[9] R. A. Fisher, *The Design of Experiments*. Edinburgh, U.K.: Oliver & Boyd,
-1935.
+[9] S. Chakraborty et al., "Cricket data analytics: Forecasting T20 match winners through machine learning," *International Journal of Knowledge-Based and Intelligent Engineering Systems*, vol. 28, no. 1, pp. 73–92, 2024, doi: 10.3233/KES-230060.
 
-[10] P. R. Rosenbaum, *Observational Studies*, 2nd ed. New York, NY, USA:
-Springer, 2002.
+[10] S. A. A. Shah, Q. Zaman, D. Wasim, J. Allohibi, A. A. Alharbi, and M. Shabbir, "Optimal model for predicting highest runs chase outcomes in T-20 international cricket using modern classification algorithms," *Alexandria Engineering Journal*, vol. 114, pp. 588–598, 2025.
 
-[11] S. Athey and G. W. Imbens, "The econometrics of randomized experiments," in
-*Handbook of Econometrics*, vol. 1, Amsterdam, The Netherlands: Elsevier, 2017,
-pp. 73–140.
+[11] M. Bhatnagar and M. Bhatnagar, "Analyzing key factors influencing IPL cricket scores using explainability and multimodal data," *Journal of Quantitative Analysis in Sports*, vol. 21, no. 3, pp. 253–267, 2025, doi: 10.1515/jqas-2025-0006.
 
-[12] G. W. Imbens and T. Lemieux, "Regression discontinuity designs: A guide to
-practice," *Journal of Econometrics*, vol. 142, no. 2, pp. 615–635, 2008.
+[12] C. de Chaisemartin and X. D'Haultfœuille, "Two-way fixed effects estimators with heterogeneous treatment effects," *American Economic Review*, vol. 110, no. 9, pp. 2964–2996, 2020.
 
-[13] A. C. Cameron, J. B. Gelbach, and D. L. Miller, "Robust inference with
-multiway clustering," *Journal of Business & Economic Statistics*, vol. 29,
-no. 2, pp. 238–249, 2011.
+[13] R. A. Fisher, *The Design of Experiments*. Edinburgh, U.K.: Oliver & Boyd, 1935.
 
-[14] M. Bertrand, E. Duflo, and S. Mullainathan, "How much should we trust
-differences-in-differences estimates?" *Quarterly Journal of Economics*,
-vol. 119, no. 1, pp. 249–275, 2004.
+[14] P. R. Rosenbaum, *Observational Studies*, 2nd ed. New York, NY, USA: Springer, 2002.
 
-[15] Cricsheet. Ball-by-ball cricket data archive. [Online]. Available:
-https://cricsheet.org
+[15] S. Athey and G. W. Imbens, "The econometrics of randomized experiments," in *Handbook of Econometrics*, vol. 1, Amsterdam, The Netherlands: Elsevier, 2017, pp. 73–140.
 
-[16] International Cricket Council. "David Richardson answers your questions."
-4 October 2011. [Online]. Available:
-https://www.icc-cricket.com/news/david-richardson-answers-your-questions
+[16] G. W. Imbens and T. Lemieux, "Regression discontinuity designs: A guide to practice," *Journal of Econometrics*, vol. 142, no. 2, pp. 615–635, 2008.
 
-[17] International Cricket Council. "Amendments to playing conditions take
-effect from 1 October." 6 April 2010. [Online]. Available:
-https://www.icc-cricket.com/news/amendments-to-playing-conditions-take-effect-from-1-october
+[17] A. C. Cameron, J. B. Gelbach, and D. L. Miller, "Robust inference with multiway clustering," *Journal of Business & Economic Statistics*, vol. 29, no. 2, pp. 238–249, 2011.
+
+[18] M. Bertrand, E. Duflo, and S. Mullainathan, "How much should we trust differences-in-differences estimates?" *Quarterly Journal of Economics*, vol. 119, no. 1, pp. 249–275, 2004.
+
+[19] Cricsheet. Ball-by-ball cricket data archive. [Online]. Available: https://cricsheet.org
+
+[20] International Cricket Council. "David Richardson answers your questions." 4 October 2011. [Online]. Available: https://www.icc-cricket.com/news/david-richardson-answers-your-questions
+
+[21] International Cricket Council. "Amendments to playing conditions take effect from 1 October." 6 April 2010. [Online]. Available: https://www.icc-cricket.com/news/amendments-to-playing-conditions-take-effect-from-1-october

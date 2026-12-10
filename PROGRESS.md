@@ -692,3 +692,9 @@ retains the disclosure of AI assistance with prose editing.
 
 Metadata for the double-blind build is neutral: the DOCX and PDF carry no author
 name, and the PDF author field is empty.
+
+The long-form report `reports/PAPER_DRAFT.md` was synchronised to the same
+21-entry reference list and now matches the manuscript's bibliography exactly.
+Citations were renumbered consistently and the Related Work section cites the
+four added works (James 2005, Crowther 2020, Connor 2019, Pandey 2026); every
+entry is cited and every cited number has an entry.
