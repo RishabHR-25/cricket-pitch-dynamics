@@ -712,3 +712,11 @@ in Section 11; the Prototype section now describes the dashboard architecture
 and points to them. The figures were renumbered so that Figures 1-18 remain in
 order of appearance. The dashboard screenshots are stored in
 `reports/figures/dashboard_*.png`.
+
+The report DOCX and PDF were rebuilt from the current Markdown on 10 December
+2026. The rebuild keeps the RVCE cover, logo header and page footer, and now
+matches the Markdown structure exactly: 49 pages, 14 top-level sections, 37
+subsections, 24 tables, 18 figures and 21 references. The earlier DOCX predated
+the wear-analysis sections, so the page count rose from 23 to 49. The rebuild
+uses pandoc 3.9 for Markdown-to-DOCX conversion plus the original document as a
+reference doc, and Word COM for the PDF export.
