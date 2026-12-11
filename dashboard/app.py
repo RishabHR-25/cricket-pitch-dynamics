@@ -114,17 +114,22 @@ PRETTY_FEATURE = {
 THEME_TYPE = (st.context.theme or {}).get("type") or "dark"
 IS_DARK = THEME_TYPE != "light"
 PALETTE = {
+    "bg": "#0b1220" if IS_DARK else "#f7f9fc",
     "panel": "#111b2d" if IS_DARK else "#ffffff",
+    "panel_alt": "#0e1726" if IS_DARK else "#f1f5f9",
     "border": "#22314a" if IS_DARK else "#e2e8f0",
     "text": "#e8eef8" if IS_DARK else "#0f172a",
     "muted": "#9fb0c9" if IS_DARK else "#475569",
     "axis": "#cbd5e1" if IS_DARK else "#0f172a",
-    "accent": "#f59e0b" if IS_DARK else "#0f172a",
+    "accent": "#f59e0b" if IS_DARK else "#b45309",
+    "accent_soft": "rgba(245,158,11,.14)" if IS_DARK else "rgba(180,83,9,.10)",
     "neutral": "#64748b" if IS_DARK else "#94a3b8",
     "track": "#22314a" if IS_DARK else "#e2e8f0",
     "shadow": "rgba(0,0,0,.35)" if IS_DARK else "rgba(15,23,42,.08)",
     "verdict_bg": "#1e1a10" if IS_DARK else "#fffbeb",
     "verdict_text": "#fcd34d" if IS_DARK else "#92400e",
+    "info_bg": "#0f2233" if IS_DARK else "#eff6ff",
+    "info_border": "#1d4ed8" if IS_DARK else "#2563eb",
 }
 
 plt.rcParams.update(
@@ -405,9 +410,13 @@ def toss_decision_card(
     st.markdown(
         f"""
         <div class="prob-card {active_class}">
-          <div class="prob-label">{label}{' · lean' if active else ''}</div>
+          <div class="prob-top">
+            <span class="prob-dot" style="background:{color};"></span>
+            <span class="prob-label">{label}{' · lean' if active else ''}</span>
+          </div>
           <div class="prob-value" style="color:{color};">{value:.1%}</div>
-          <div class="prob-bar"><span style="width:{value * 100:.1f}%;background:{color};"></span></div>
+          <div class="prob-note">Win share after choosing this</div>
+          <div class="prob-bar"><span style="width:{value * 100:.1f}%;background:linear-gradient(90deg,{color}bb,{color});"></span></div>
           <div class="small-muted" style="margin-top:8px;">95% interval {low:.1%} to {high:.1%}</div>
         </div>
         """,
@@ -433,22 +442,115 @@ def probability_card(label: str, value: float, active: bool) -> None:
     color = CLASS_COLORS[label]
     active_class = "active" if active else ""
     badge = " · expected" if active else ""
+    note = "Model agreement" if active else "Alternative"
     st.markdown(
         f"""
         <div class="prob-card {active_class}">
-          <div class="prob-label">{label}{badge}</div>
+          <div class="prob-top">
+            <span class="prob-dot" style="background:{color};"></span>
+            <span class="prob-label">{label}{badge}</span>
+          </div>
           <div class="prob-value" style="color:{color};">{value:.0%}</div>
-          <div class="prob-bar"><span style="width:{value * 100:.1f}%;background:{color};"></span></div>
+          <div class="prob-note">{note}</div>
+          <div class="prob-bar"><span style="width:{value * 100:.1f}%;background:linear-gradient(90deg,{color}bb,{color});"></span></div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
 
-def section(title: str, subtitle: str = "") -> None:
+def class_mix_bar(classes: list[str], values: np.ndarray) -> None:
+    segments = "".join(
+        f'<span style="width:{float(value) * 100:.2f}%;background:{CLASS_COLORS[label]};"></span>'
+        for label, value in zip(classes, values)
+    )
+    legend = "".join(
+        f'<span class="mix-item"><span class="mix-swatch" style="background:{CLASS_COLORS[label]};"></span>'
+        f'{label} <b>{float(value):.0%}</b></span>'
+        for label, value in zip(classes, values)
+    )
     st.markdown(
-        f'<div class="section-title">{title}</div>'
-        + (f'<div class="section-sub">{subtitle}</div>' if subtitle else ""),
+        f'<div class="class-mix">{segments}</div><div class="mix-legend">{legend}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def form_strip(frame: pd.DataFrame, limit: int = 8) -> None:
+    """Small coloured chips for the most recent labelled matches at a venue."""
+    recent = frame.tail(limit)
+    if recent.empty:
+        return
+    chips = []
+    for row in recent.itertuples():
+        label = str(row.y) if isinstance(row.y, str) and row.y else "Unlabelled"
+        color = CLASS_COLORS.get(label, PALETTE["neutral"])
+        runs = row.first_innings_runs
+        run_rate = row.first_innings_run_rate
+        meta = (
+            f"{int(runs)} runs · {run_rate:.2f} RR"
+            if pd.notna(runs) and pd.notna(run_rate)
+            else "No innings record"
+        )
+        chips.append(
+            f'<div class="form-chip" style="border-color:{color}55;">'
+            f'<div class="form-date">{row.date:%d %b %y}</div>'
+            f'<div class="form-class" style="color:{color};">{label}</div>'
+            f'<div class="form-meta">{meta}</div></div>'
+        )
+    st.markdown(f'<div class="form-strip">{"".join(chips)}</div>', unsafe_allow_html=True)
+
+
+def section(title: str, subtitle: str = "", icon: str = "") -> None:
+    icon_html = f'<span style="font-size:15px;line-height:1.4;">{icon}</span>' if icon else ""
+    st.markdown(
+        '<div class="section-head">'
+        '<div class="section-rail"></div>'
+        f'<div><div class="section-title">{icon_html} {title}</div>'
+        + (f'<div class="section-sub">{subtitle}</div>' if subtitle else "")
+        + "</div></div>",
+        unsafe_allow_html=True,
+    )
+
+
+def hero(
+    venue: str,
+    city: str,
+    match_type: str,
+    match_date: date,
+    predicted_class: str,
+    confidence: float,
+) -> None:
+    city_text = f"{city} · " if isinstance(city, str) and city else ""
+    st.markdown(
+        f"""
+        <div class="hero">
+          <div class="hero-grid">
+            <div class="hero-copy">
+              <div class="hero-kicker">Pre-match brief · Phase-I prototype</div>
+              <div class="hero-title">Pitch Brief</div>
+              <div class="hero-sub">
+                What the ball-by-ball record says about spin, pace and the surface —
+                and, just as importantly, what it cannot say.
+              </div>
+              <div class="hero-badges">
+                <span class="badge badge-warn">Proxy label, not a pitch measurement</span>
+                <span class="badge badge-neutral">6.78M deliveries</span>
+                <span class="badge badge-neutral">Rolling-origin validation</span>
+                <span class="badge badge-neutral">Read-only committed artifacts</span>
+              </div>
+            </div>
+            <div class="hero-fixture">
+              <div class="fx-label">Current brief</div>
+              <div class="fx-venue">{venue}</div>
+              <div class="fx-meta">{city_text}{match_type} · {match_date:%d %b %Y}</div>
+              <div class="fx-row"><span>Expected proxy class</span>
+                <b style="color:{CLASS_COLORS.get(predicted_class, PALETTE['accent'])};">{predicted_class}</b></div>
+              <div class="fx-row"><span>Model confidence</span><b>{confidence:.0%}</b></div>
+              <div class="fx-row"><span>Interpretation</span><b style="font-size:12px;">Agreement, not measurement</b></div>
+            </div>
+          </div>
+        </div>
+        """,
         unsafe_allow_html=True,
     )
 
@@ -466,47 +568,314 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-    .block-container { padding-top: 1.4rem; max-width: 1280px; }
-    .hero {
-        background: linear-gradient(135deg, #0f172a 0%, #1e293b 58%, #334155 100%);
-        color: #f8fafc; padding: 26px 30px; border-radius: 18px; margin-bottom: 18px;
+    /* ---------------------------------------------------------------- */
+    /* Design tokens                                                     */
+    /* ---------------------------------------------------------------- */
+    :root {
+        --pb-radius: 14px;
+        --pb-radius-sm: 10px;
+        --pb-gap: 14px;
     }
-    .hero-kicker { font-size: 11px; letter-spacing: .18em; text-transform: uppercase;
-                   color: #94a3b8; font-weight: 700; }
-    .hero-title { font-size: 38px; font-weight: 800; line-height: 1.05; margin: 6px 0 8px 0; }
-    .hero-sub { font-size: 15px; color: #cbd5e1; max-width: 850px; }
-    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px;
-             font-size: 11px; font-weight: 600; margin-right: 6px; margin-top: 13px; }
-    .badge-warn { background: #7c2d12; color: #fed7aa; }
-    .badge-neutral { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; }
-    .prob-card { border: 1px solid __BORDER__; border-radius: 14px; padding: 14px 16px;
-                 background: __PANEL__; height: 100%; }
-    .prob-card.active { border-color: __ACCENT__; box-shadow: 0 4px 18px __SHADOW__; }
-    .prob-label { font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
-                  color: __MUTED__; font-weight: 700; }
-    .prob-value { font-size: 32px; font-weight: 800; line-height: 1.1; margin-top: 2px; }
-    .prob-bar { height: 8px; border-radius: 999px; background: __TRACK__;
-                margin-top: 9px; overflow: hidden; }
+    html, body, [class*="css"] {
+        font-family: "Segoe UI Variable Display", "Segoe UI", ui-sans-serif,
+                     system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+        font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+    .stApp {
+        background:
+            radial-gradient(1100px 520px at 12% -12%, rgba(245,158,11,.08), transparent 62%),
+            radial-gradient(900px 460px at 102% -4%, rgba(37,99,235,.07), transparent 58%),
+            __BG__;
+    }
+    header[data-testid="stHeader"] { background: transparent; }
+    .block-container { padding-top: 1.1rem; padding-bottom: 3.2rem; max-width: 1340px; }
+
+    /* ---------------------------------------------------------------- */
+    /* Hero                                                              */
+    /* ---------------------------------------------------------------- */
+    .hero {
+        position: relative; overflow: hidden;
+        background: linear-gradient(135deg, #101a2c 0%, #16233a 46%, #22304a 100%);
+        border: 1px solid rgba(245,158,11,.20);
+        color: #f8fafc; padding: 26px 30px; border-radius: 20px;
+        margin-bottom: 16px; box-shadow: 0 18px 50px rgba(0,0,0,.32);
+    }
+    .hero::before {
+        content: ""; position: absolute; top: -180px; right: -80px;
+        width: 460px; height: 460px; border-radius: 50%;
+        background: radial-gradient(circle, rgba(245,158,11,.30), transparent 62%);
+        pointer-events: none;
+    }
+    .hero::after {
+        content: ""; position: absolute; bottom: -220px; left: 30%;
+        width: 520px; height: 420px; border-radius: 50%;
+        background: radial-gradient(circle, rgba(37,99,235,.22), transparent 64%);
+        pointer-events: none;
+    }
+    .hero-grid {
+        position: relative; z-index: 1;
+        display: flex; gap: 26px; align-items: stretch;
+        justify-content: space-between; flex-wrap: wrap;
+    }
+    .hero-copy { flex: 1 1 460px; min-width: 280px; }
+    .hero-kicker {
+        font-size: 10.5px; letter-spacing: .20em; text-transform: uppercase;
+        color: #94a3b8; font-weight: 700;
+    }
+    .hero-title {
+        font-size: 46px; font-weight: 850; line-height: 1.0;
+        margin: 7px 0 9px 0; letter-spacing: -.03em;
+        background: linear-gradient(92deg, #ffffff 0%, #fde68a 58%, #f59e0b 100%);
+        -webkit-background-clip: text; background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    .hero-sub {
+        font-size: 15px; line-height: 1.5; color: #c9d4e4;
+        max-width: 720px; margin-bottom: 4px;
+    }
+    .hero-badges { margin-top: 12px; }
+    .badge {
+        display: inline-block; padding: 4px 11px; border-radius: 999px;
+        font-size: 10.5px; letter-spacing: .04em; font-weight: 600;
+        margin: 4px 6px 0 0; white-space: nowrap;
+    }
+    .badge-warn { background: rgba(124,45,18,.55); color: #fed7aa; border: 1px solid rgba(251,146,60,.35); }
+    .badge-neutral { background: rgba(30,41,59,.72); color: #cbd5e1; border: 1px solid rgba(71,85,105,.55); }
+    .hero-fixture {
+        flex: 0 0 286px; min-width: 250px;
+        border: 1px solid rgba(255,255,255,.13);
+        background: rgba(8,15,28,.58); backdrop-filter: blur(8px);
+        border-radius: 16px; padding: 16px 18px;
+    }
+    .fx-label {
+        font-size: 10px; letter-spacing: .18em; text-transform: uppercase;
+        color: #94a3b8; font-weight: 700; margin-bottom: 6px;
+    }
+    .fx-venue { font-size: 19px; font-weight: 800; line-height: 1.15; color: #f8fafc; }
+    .fx-meta { font-size: 12px; color: #94a3b8; margin: 3px 0 13px 0; }
+    .fx-row {
+        display: flex; justify-content: space-between; align-items: baseline;
+        padding: 7px 0; border-top: 1px solid rgba(148,163,184,.16);
+        font-size: 12.5px; color: #cbd5e1;
+    }
+    .fx-row b { font-size: 14px; font-weight: 800; color: #f8fafc; }
+
+    /* ---------------------------------------------------------------- */
+    /* Cards, sections, callouts                                         */
+    /* ---------------------------------------------------------------- */
+    .prob-card {
+        border: 1px solid __BORDER__; border-radius: var(--pb-radius);
+        padding: 15px 17px; background: __PANEL__; height: 100%;
+        box-shadow: 0 6px 18px __SHADOW__;
+        transition: transform .15s ease, border-color .15s ease;
+    }
+    .prob-card:hover { transform: translateY(-2px); border-color: __ACCENT__; }
+    .prob-card.active {
+        border-color: __ACCENT__;
+        background: linear-gradient(180deg, __ACCENT_SOFT__, __PANEL__ 70%);
+        box-shadow: 0 10px 26px __SHADOW__;
+    }
+    .prob-top { display: flex; align-items: center; gap: 8px; }
+    .prob-dot { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 9px; }
+    .prob-label {
+        font-size: 11px; letter-spacing: .09em; text-transform: uppercase;
+        color: __MUTED__; font-weight: 700;
+    }
+    .prob-value { font-size: 34px; font-weight: 850; line-height: 1.08; margin-top: 4px; letter-spacing: -.02em; }
+    .prob-note { font-size: 11.5px; color: __MUTED__; margin-top: 2px; }
+    .prob-bar {
+        height: 8px; border-radius: 999px; background: __TRACK__;
+        margin-top: 11px; overflow: hidden;
+    }
     .prob-bar span { display: block; height: 100%; border-radius: 999px; }
-    .section-title { font-size: 20px; font-weight: 800; color: __TEXT__;
-                     margin: 4px 0 2px 0; }
-    .section-sub { color: __MUTED__; font-size: 13px; margin-bottom: 8px; }
-    .verdict { border-left: 4px solid #d97706; background: __VERDICT_BG__;
-               padding: 14px 16px; border-radius: 0 12px 12px 0; margin: 10px 0 14px 0; }
+
+    .class-mix {
+        display: flex; gap: 2px; height: 12px; border-radius: 999px;
+        overflow: hidden; background: __TRACK__; margin: 14px 0 8px 0;
+    }
+    .class-mix span { display: block; height: 100%; }
+    .mix-legend { display: flex; flex-wrap: wrap; gap: 14px; }
+    .mix-item { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: __MUTED__; }
+    .mix-swatch { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+    .mix-item b { color: __TEXT__; font-weight: 700; }
+
+    .section-head {
+        display: flex; gap: 11px; align-items: flex-start;
+        margin: 6px 0 8px 0;
+    }
+    .section-rail {
+        width: 4px; align-self: stretch; min-height: 34px; border-radius: 999px;
+        background: linear-gradient(180deg, __ACCENT__, rgba(245,158,11,.25));
+        margin-top: 2px;
+    }
+    .section-title { font-size: 19px; font-weight: 800; color: __TEXT__; letter-spacing: -.01em; line-height: 1.2; }
+    .section-sub { color: __MUTED__; font-size: 12.5px; margin-top: 2px; }
+
+    .verdict {
+        border-left: 4px solid #d97706; background: __VERDICT_BG__;
+        padding: 15px 18px; border-radius: 0 14px 14px 0; margin: 12px 0 16px 0;
+        font-size: 13.5px; line-height: 1.55;
+    }
     .verdict b { color: __VERDICT_TEXT__; }
     .small-muted { color: __MUTED__; font-size: 12px; }
-    .toss-call { border: 1px solid __BORDER__; border-radius: 14px; padding: 18px 20px;
-                 background: __PANEL__; }
-    .toss-call .kicker { font-size: 11px; letter-spacing: .16em; text-transform: uppercase;
-                         color: __MUTED__; font-weight: 700; }
-    .toss-call .choice { font-size: 30px; font-weight: 800; line-height: 1.1; margin: 4px 0; }
-    .toss-call .detail { font-size: 13px; color: __MUTED__; }
-    .player-chip { display: inline-block; padding: 3px 9px; border-radius: 999px;
-                   border: 1px solid __BORDER__; background: __PANEL__; color: __TEXT__;
-                   font-size: 12px; margin: 0 5px 5px 0; }
+
+    .toss-call {
+        border: 1px solid __BORDER__; border-radius: 16px; padding: 20px 22px;
+        background: linear-gradient(180deg, __PANEL__, __PANEL_ALT__);
+        box-shadow: 0 8px 22px __SHADOW__;
+    }
+    .toss-call .kicker {
+        font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase;
+        color: __MUTED__; font-weight: 700;
+    }
+    .toss-call .choice { font-size: 32px; font-weight: 850; line-height: 1.1; margin: 4px 0; letter-spacing: -.02em; }
+    .toss-call .detail { font-size: 13px; color: __MUTED__; line-height: 1.5; }
+    .gauge-wrap { margin: 12px 0 2px 0; }
+    .gauge-track {
+        position: relative; height: 10px; border-radius: 999px;
+        background: linear-gradient(90deg, __TRACK__ 0%, __TRACK__ 50%, rgba(245,158,11,.45) 100%);
+    }
+    .gauge-marker {
+        position: absolute; top: -4px; width: 4px; height: 18px; border-radius: 2px;
+        background: #f8fafc; box-shadow: 0 0 0 2px rgba(15,23,42,.55);
+        transform: translateX(-50%);
+    }
+    .gauge-labels {
+        display: flex; justify-content: space-between;
+        font-size: 10.5px; color: __MUTED__; margin-top: 5px;
+    }
+    .player-chip {
+        display: inline-block; padding: 3px 9px; border-radius: 999px;
+        border: 1px solid __BORDER__; background: __PANEL__; color: __TEXT__;
+        font-size: 12px; margin: 0 5px 5px 0;
+    }
+
+    /* Recent-form strip */
+    .form-strip { display: flex; gap: 9px; flex-wrap: wrap; margin: 4px 0 14px 0; }
+    .form-chip {
+        flex: 1 1 108px; min-width: 96px; border-radius: 12px; padding: 9px 11px;
+        border: 1px solid __BORDER__; background: __PANEL__;
+        box-shadow: 0 4px 12px __SHADOW__;
+    }
+    .form-date { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: __MUTED__; font-weight: 700; }
+    .form-class { font-size: 14px; font-weight: 800; margin: 2px 0 1px 0; }
+    .form-meta { font-size: 10.5px; color: __MUTED__; }
+
+    /* Method pipeline + check cards */
+    .pipeline { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; margin: 4px 0 8px 0; }
+    .pipe-step {
+        flex: 1 1 150px; min-width: 130px; border: 1px solid __BORDER__;
+        background: __PANEL__; border-radius: 13px; padding: 12px 14px;
+        box-shadow: 0 4px 12px __SHADOW__;
+    }
+    .pipe-num { font-size: 10px; font-weight: 800; letter-spacing: .12em; color: __ACCENT__; }
+    .pipe-name { font-size: 13px; font-weight: 800; margin: 2px 0; color: __TEXT__; }
+    .pipe-desc { font-size: 11px; color: __MUTED__; line-height: 1.45; }
+    .check-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); gap: 10px; margin: 2px 0 14px 0; }
+    .check-card {
+        border: 1px solid __BORDER__; border-radius: 13px; padding: 12px 13px;
+        background: __PANEL__; box-shadow: 0 4px 12px __SHADOW__;
+    }
+    .check-kicker { font-size: 10px; letter-spacing: .10em; text-transform: uppercase; color: __MUTED__; font-weight: 700; }
+    .check-value { font-size: 13px; font-weight: 800; margin: 3px 0 2px 0; }
+    .check-note { font-size: 10.5px; color: __MUTED__; line-height: 1.4; }
+
+    /* Sidebar summary */
+    .side-card {
+        border: 1px solid __BORDER__; border-radius: 13px; padding: 13px 14px;
+        background: __PANEL__; margin: 8px 0 12px 0;
+    }
+    .side-card .k { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: __MUTED__; font-weight: 700; }
+    .side-card .v { font-size: 14px; font-weight: 800; color: __TEXT__; margin-bottom: 6px; }
+    .side-brand { display: flex; align-items: center; gap: 10px; margin: 0 0 14px 0; }
+    .side-mark {
+        width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+        background: linear-gradient(135deg, rgba(245,158,11,.28), rgba(245,158,11,.06));
+        border: 1px solid rgba(245,158,11,.35); font-size: 17px;
+    }
+    .side-name { font-size: 16px; font-weight: 850; color: __TEXT__; line-height: 1.1; }
+    .side-tag { font-size: 10.5px; color: __MUTED__; }
+
+    /* ---------------------------------------------------------------- */
+    /* Streamlit chrome                                                  */
+    /* ---------------------------------------------------------------- */
+    [data-testid="stSidebar"] {
+        background: linear-gradient(180deg, __PANEL__ 0%, __BG__ 100%);
+        border-right: 1px solid __BORDER__;
+    }
+    [data-testid="stSidebar"] .block-container { padding-top: 1rem; }
+    [data-testid="stSidebar"] h3 { font-size: 15px; letter-spacing: -.01em; }
+
+    [data-testid="stMetric"] {
+        background: __PANEL__; border: 1px solid __BORDER__;
+        border-radius: 13px; padding: 13px 15px;
+        box-shadow: 0 5px 16px __SHADOW__;
+        border-top: 3px solid __ACCENT__;
+    }
+    [data-testid="stMetricLabel"] { color: __MUTED__ !important; font-weight: 600 !important; }
+    [data-testid="stMetricValue"] { font-weight: 850 !important; letter-spacing: -.02em; }
+    [data-testid="stMetricDelta"] { font-weight: 700 !important; }
+
+    [data-testid="stTabs"] [data-baseweb="tab-list"] {
+        gap: 4px; background: __PANEL__; padding: 5px;
+        border: 1px solid __BORDER__; border-radius: 999px;
+        width: fit-content; box-shadow: 0 4px 14px __SHADOW__;
+    }
+    [data-testid="stTabs"] [data-baseweb="tab"] {
+        height: auto; padding: 8px 15px; border-radius: 999px;
+        background: transparent; color: __MUTED__; font-weight: 600; font-size: 13.5px;
+    }
+    [data-testid="stTabs"] [data-baseweb="tab"]:hover { color: __TEXT__; background: __ACCENT_SOFT__; }
+    [data-testid="stTabs"] [aria-selected="true"] {
+        color: __TEXT__ !important;
+        background: linear-gradient(135deg, rgba(245,158,11,.24), rgba(245,158,11,.07)) !important;
+        border: 1px solid rgba(245,158,11,.38);
+    }
+    [data-testid="stTabs"] [data-baseweb="tab-highlight"],
+    [data-testid="stTabs"] [data-baseweb="tab-border"] { display: none; }
+
+    [data-testid="stExpander"] {
+        border: 1px solid __BORDER__; border-radius: 12px;
+        background: __PANEL__; overflow: hidden;
+    }
+    [data-testid="stExpander"] summary { font-weight: 600; }
+
+    [data-testid="stDataFrame"] {
+        border: 1px solid __BORDER__; border-radius: 12px; overflow: hidden;
+    }
+
+    [data-testid="stAlert"] {
+        border-radius: 12px; border: 1px solid __BORDER__;
+    }
+
+    .stButton > button, .stDownloadButton > button {
+        border-radius: 999px; font-weight: 650; border: 1px solid __BORDER__;
+        padding: .42rem 1rem; transition: all .15s ease;
+    }
+    .stButton > button:hover, .stDownloadButton > button:hover {
+        border-color: __ACCENT__; color: __ACCENT__;
+        transform: translateY(-1px);
+    }
+    [data-baseweb="select"] > div, [data-baseweb="input"] > div { border-radius: 10px !important; }
+
+    hr { border-color: __BORDER__; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: __BORDER__; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: __MUTED__; }
+
+    @media (max-width: 900px) {
+        .hero-title { font-size: 36px; }
+        .hero-fixture { flex-basis: 100%; }
+        .block-container { padding-left: .8rem; padding-right: .8rem; }
+        [data-testid="stTabs"] [data-baseweb="tab-list"] { width: 100%; overflow-x: auto; }
+    }
     </style>
-    """.replace("__BORDER__", PALETTE["border"])
+    """.replace("__BG__", PALETTE["bg"])
+    .replace("__BORDER__", PALETTE["border"])
+    .replace("__PANEL_ALT__", PALETTE["panel_alt"])
     .replace("__PANEL__", PALETTE["panel"])
+    .replace("__ACCENT_SOFT__", PALETTE["accent_soft"])
     .replace("__ACCENT__", PALETTE["accent"])
     .replace("__SHADOW__", PALETTE["shadow"])
     .replace("__MUTED__", PALETTE["muted"])
@@ -525,30 +894,24 @@ dynamics = load_dynamics()
 toss_matches = load_toss_matches()
 team_players = load_team_players()
 
-st.markdown(
+st.sidebar.markdown(
     """
-    <div class="hero">
-      <div class="hero-kicker">Pre-match brief · prototype</div>
-      <div class="hero-title">Pitch Brief</div>
-      <div class="hero-sub">
-        What the ball-by-ball record says about spin, pace and the surface —
-        and, just as importantly, what it cannot say.
+    <div class="side-brand">
+      <div class="side-mark">🏏</div>
+      <div>
+        <div class="side-name">Pitch Brief</div>
+        <div class="side-tag">Pre-match decision aid</div>
       </div>
-      <span class="badge badge-warn">Proxy label, not a pitch measurement</span>
-      <span class="badge badge-neutral">6.78M deliveries</span>
-      <span class="badge badge-neutral">Rolling-origin validation</span>
-      <span class="badge badge-neutral">Read-only committed artifacts</span>
     </div>
     """,
     unsafe_allow_html=True,
 )
-
-# ----------------------------- Sidebar ------------------------------------- #
 st.sidebar.markdown("### Build a brief")
 st.sidebar.caption(
     f"Archive through {matches['date'].max():%d %b %Y} · "
     f"{len(matches):,} labelled matches"
 )
+
 match_type = st.sidebar.selectbox("Format", FORMATS, index=0)
 
 format_venues = venue_directory[venue_directory["match_type"].eq(match_type)].copy()
@@ -709,9 +1072,56 @@ format_mean_run_rate = float(
 ) if len(recent) else np.nan
 format_average = matches[matches["match_type"].eq(match_type)]["first_innings_run_rate"].mean()
 
+# ----------------------------- Hero & sidebar summary ---------------------- #
+hero(
+    latest["venue"],
+    latest["city"],
+    match_type,
+    match_date,
+    predicted_class,
+    float(probabilities[predicted_index]),
+)
+
+st.sidebar.markdown("### Current brief")
+st.sidebar.markdown(
+    f"""
+    <div class="side-card">
+      <div class="k">Fixture</div>
+      <div class="v">{latest['venue']}</div>
+      <div class="k">Format &amp; date</div>
+      <div class="v">{match_type} · {match_date:%d %b %Y}</div>
+      <div class="k">Expected proxy class</div>
+      <div class="v" style="color:{CLASS_COLORS.get(predicted_class, PALETTE['accent'])};">
+        {predicted_class} · {probabilities[predicted_index]:.0%}
+      </div>
+      <div class="k">Toss assumption</div>
+      <div class="v" style="margin-bottom:0;">{toss_choice.lower()} · {scenario.lower()}</div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+with st.sidebar.expander("How to use this brief", expanded=False):
+    st.markdown(
+        """
+        1. Pick a **format** and **venue** in the sidebar.
+        2. Set the **match date**; only earlier matches are used.
+        3. Choose the toss assumption the brief should explore.
+        4. Read the expected proxy class on **Match brief**, then the
+           toss lean on **Toss & line-ups**.
+        5. Check **Method & caveats** before quoting any number.
+        """
+    )
+
 # ----------------------------- Tabs ---------------------------------------- #
 tab_brief, tab_toss, tab_dynamics, tab_model, tab_method = st.tabs(
-    ["Match brief", "Toss & line-ups", "Pitch dynamics", "Model card", "Method & caveats"]
+    [
+        "📋 Match brief",
+        "🎯 Toss & line-ups",
+        "🌱 Pitch dynamics",
+        "🧪 Model card",
+        "📐 Method & caveats",
+    ]
 )
 
 # ============================= Match brief ================================= #
@@ -719,12 +1129,15 @@ with tab_brief:
     section(
         f"{latest['venue']} · {match_type} · {match_date:%d %b %Y}",
         f"{gender.title()} · {team_type.title()} · toss: {toss_choice.lower()}",
+        icon="🏟️",
     )
 
     cols = st.columns(3)
     for column, label, value in zip(cols, card["class_order"], probabilities):
         with column:
             probability_card(label, float(value), label == predicted_class)
+
+    class_mix_bar(list(card["class_order"]), probabilities)
 
     st.caption(
         f"Expected proxy class: **{predicted_class}**. "
@@ -803,16 +1216,28 @@ with tab_brief:
     left, right = st.columns([1.15, 1])
 
     with left:
-        section("Top drivers for this brief", "Log-odds contributions to the expected class")
+        section("Top drivers for this brief", "Log-odds contributions to the expected class", icon="🔎")
         top = contributions.head(8).iloc[::-1]
-        fig, ax = plt.subplots(figsize=(7.2, 3.9))
+        fig, ax = plt.subplots(figsize=(7.4, 4.0))
         colors = [
             CLASS_COLORS[predicted_class] if value > 0 else PALETTE["neutral"]
             for value in top["contribution"]
         ]
-        ax.barh(top["label"], top["contribution"], color=colors, height=0.62)
+        bars = ax.barh(top["label"], top["contribution"], color=colors, height=0.62)
+        for bar, value in zip(bars, top["contribution"]):
+            positive = value >= 0
+            ax.text(
+                value + (0.0015 if positive else -0.0015),
+                bar.get_y() + bar.get_height() / 2,
+                f"{value:+.3f}",
+                va="center",
+                ha="left" if positive else "right",
+                fontsize=8,
+                color=PALETTE["text"],
+            )
         ax.axvline(0, color=PALETTE["axis"], linewidth=1)
         ax.set_xlabel(f"Contribution toward {predicted_class} (log-odds)")
+        ax.margins(x=0.20)
         clean_axes(ax)
         ax.grid(axis="x", alpha=0.25)
         ax.grid(axis="y", visible=False)
@@ -824,7 +1249,7 @@ with tab_brief:
         )
 
     with right:
-        section("Venue snapshot", "Prior matches used by the model")
+        section("Venue snapshot", "Prior matches used by the model", icon="📊")
         m1, m2 = st.columns(2)
         m1.metric("Matches on record", f"{int(venue_profile['matches']):,}")
         m2.metric("In history", f"{len(recent)} of last {window}")
@@ -832,6 +1257,12 @@ with tab_brief:
         m3.metric(
             f"Run rate (last {window})",
             f"{format_mean_run_rate:.2f}" if pd.notna(format_mean_run_rate) else "n/a",
+            delta=(
+                f"{format_mean_run_rate - format_average:+.2f} vs format"
+                if pd.notna(format_mean_run_rate) and pd.notna(format_average)
+                else None
+            ),
+            delta_color="off",
             help=f"Format average: {format_average:.2f}" if pd.notna(format_average) else None,
         )
         m4.metric(
@@ -871,7 +1302,8 @@ with tab_brief:
                 "imputed. The probabilities are less anchored here."
             )
 
-    section("Recent matches at this venue", "What the proxy label looked like")
+    section("Recent matches at this venue", "What the proxy label looked like", icon="🗓️")
+    form_strip(past)
     table = past.tail(8).copy()
     table = table[
         [
@@ -899,6 +1331,7 @@ with tab_brief:
         }
     )
     table["Date"] = pd.to_datetime(table["Date"]).dt.strftime("%d %b %Y")
+    table["Proxy label"] = table["Proxy label"].fillna("Unlabelled")
     st.dataframe(
         table,
         hide_index=True,
@@ -1022,6 +1455,7 @@ with tab_toss:
     section(
         f"Toss & line-ups · {latest['venue']} · {match_type}",
         f"{gender.title()} · {team_type.title()} · matches before {match_date:%d %b %Y}",
+        icon="🎯",
     )
     st.caption(
         "If you win the toss, should you bat or field? The estimate is the share of "
@@ -1182,6 +1616,26 @@ with tab_toss:
               <div class="kicker">Historical lean if you win the toss · {source}</div>
               <div class="choice" style="color:{call_color};">{call}</div>
               <div class="detail">{call_detail}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        bat_chance = TA.posterior_probability(bat, field)
+        st.markdown(
+            f"""
+            <div class="gauge-wrap">
+              <div class="gauge-track">
+                <span class="gauge-marker" style="left:{bat_chance * 100:.1f}%;"></span>
+              </div>
+              <div class="gauge-labels">
+                <span>Field first more likely better</span>
+                <span>50 / 50</span>
+                <span>Bat first more likely better</span>
+              </div>
+            </div>
+            <div class="small-muted" style="text-align:center;margin-top:4px;">
+              Posterior probability that batting first has the higher win share:
+              <b>{bat_chance:.0%}</b>
             </div>
             """,
             unsafe_allow_html=True,
@@ -1348,6 +1802,7 @@ with tab_dynamics:
     section(
         "The object the paper estimates",
         "Age × spin coefficient: how spin's outcomes move against pace's as the ball ages",
+        icon="🌱",
     )
     st.caption(
         "A positive dot-share coefficient means spin's dot share rises relative to pace "
@@ -1380,7 +1835,7 @@ with tab_dynamics:
         help="Delivery-level decomposition: composition term divided by its pooled coefficient, on a different sample from the cell panel.",
     )
 
-    section("Phase decomposition", "The same coefficient, estimated inside each phase")
+    section("Phase decomposition", "The same coefficient, estimated inside each phase", icon="🧩")
     order = PHASE_ORDER[match_type]
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 3.7))
     for ax, outcome, title in (
@@ -1400,11 +1855,24 @@ with tab_dynamics:
         ax.errorbar(
             x, values, yerr=errors, fmt="none", ecolor="#334155", capsize=4, lw=1
         )
+        for xi, value, error in zip(x, values, errors):
+            va = "bottom" if value >= 0 else "top"
+            offset = 0.00018 if value >= 0 else -0.00018
+            ax.text(
+                xi,
+                value + (error if value >= 0 else -error) + offset,
+                f"{value:+.4f}",
+                ha="center",
+                va=va,
+                fontsize=7.5,
+                color=PALETTE["text"],
+            )
         ax.axhline(0, color=PALETTE["axis"], linewidth=1)
         ax.set_xticks(x)
         ax.set_xticklabels([PHASE_LABEL[phase] for phase in order])
         ax.set_title(title, loc="left", fontsize=11, fontweight="bold")
         ax.set_ylabel("Coefficient")
+        ax.margins(y=0.22)
         clean_axes(ax)
     fig.tight_layout()
     show_figure(fig)
@@ -1414,7 +1882,56 @@ with tab_dynamics:
         "wears in one direction cannot produce that pattern by itself."
     )
 
-    section("Ball-age curves", "Descriptive curves behind the regression")
+    section("Across formats", "Pooled dot-share gradient with bootstrap uncertainty", icon="🌍")
+    placebo_dot_all = dynamics["placebo"][
+        dynamics["placebo"]["outcome"].eq("dot_share")
+    ].set_index("match_type").reindex(list(FORMATS))
+    fig, ax = plt.subplots(figsize=(11.5, 2.7))
+    y = np.arange(len(placebo_dot_all))
+    observed = placebo_dot_all["observed"].to_numpy()
+    spread = 1.96 * placebo_dot_all["bootstrap_sd"].to_numpy()
+    ax.barh(
+        y,
+        observed * 1000,
+        color=[CLASS_COLORS["Batting"], CLASS_COLORS["Pace"], CLASS_COLORS["Spin"]],
+        height=0.5,
+    )
+    ax.errorbar(
+        observed * 1000,
+        y,
+        xerr=spread * 1000,
+        fmt="none",
+        ecolor=PALETTE["axis"],
+        capsize=4,
+        lw=1.2,
+    )
+    for yi, value, z, spread_i in zip(y, observed, placebo_dot_all["bootstrap_z"], spread):
+        ax.text(
+            value * 1000 + spread_i * 1000 + 0.06,
+            yi,
+            f"{value:+.5f}  (z = {z:.1f})",
+            va="center",
+            fontsize=8.5,
+            color=PALETTE["text"],
+        )
+    ax.axvline(0, color=PALETTE["axis"], linewidth=1)
+    ax.set_yticks(y, list(FORMATS))
+    ax.invert_yaxis()
+    ax.set_xlabel("Dot-share gradient × 1,000 (per over)")
+    ax.margins(x=0.30)
+    clean_axes(ax)
+    ax.grid(axis="x", alpha=0.25)
+    ax.grid(axis="y", visible=False)
+    fig.tight_layout()
+    show_figure(fig)
+    st.caption(
+        "All three formats share the same sign and are several bootstrap standard "
+        "deviations from zero — which is why the gradient is called precise. Precision "
+        "is not attribution: the phase and composition checks below are what rule out "
+        "a simple surface-wear explanation."
+    )
+
+    section("Ball-age curves", "Descriptive curves behind the regression", icon="📈")
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 3.8))
     for ax, outcome, title, ci_low, ci_high in (
         (axes[0], "dot_share", "Dot-ball share", "dot_ci_low", "dot_ci_high"),
@@ -1424,11 +1941,17 @@ with tab_dynamics:
             subset = format_curves[format_curves["bowler_style"].eq(style)].sort_values(
                 "age_bin"
             )
+            # Sparse tail bins (a handful of balls at the oldest age) otherwise
+            # produce a spurious cliff; keep the descriptive curve to bins with
+            # enough deliveries to be readable.
+            subset = subset[subset["balls"].ge(500)]
             ax.plot(
                 subset["age_bin"],
                 subset[outcome],
                 color=color,
-                linewidth=2,
+                linewidth=2.2,
+                marker="o",
+                markersize=3.4,
                 label=style.title(),
             )
             if ci_low and ci_high:
@@ -1448,19 +1971,21 @@ with tab_dynamics:
     fig.tight_layout()
     show_figure(fig)
     st.caption(
-        "Bands are 95% binomial intervals on the dot share. These curves mix venues, "
-        "phases and bowler quality; the regression panel is the identified object."
+        "Bands are 95% binomial intervals on the dot share. Bins with fewer than "
+        "500 deliveries are omitted so a handful of late balls cannot bend the curve. "
+        "These curves mix venues, phases and bowler quality; the regression panel is "
+        "the identified object."
     )
 
     left, right = st.columns(2)
     with left:
-        section("Venue terciles", "Age × spin coefficient by historical spin friendliness")
+        section("Venue terciles", "Age × spin coefficient by historical spin friendliness", icon="🏟️")
         subset = (
             format_het.set_index("spin_friendliness")
             .reindex(["low", "mid", "high"])
             .reset_index()
         )
-        fig, ax = plt.subplots(figsize=(5.6, 3.4))
+        fig, ax = plt.subplots(figsize=(5.8, 3.5))
         x = np.arange(len(subset))
         values = subset["coefficient"].to_numpy()
         errors = 1.96 * subset["std_error"].to_numpy()
@@ -1473,11 +1998,24 @@ with tab_dynamics:
         ax.errorbar(
             x, values, yerr=errors, fmt="none", ecolor="#334155", capsize=4, lw=1
         )
+        for xi, value, error in zip(x, values, errors):
+            va = "bottom" if value >= 0 else "top"
+            offset = 0.00018 if value >= 0 else -0.00018
+            ax.text(
+                xi,
+                value + (error if value >= 0 else -error) + offset,
+                f"{value:+.4f}",
+                ha="center",
+                va=va,
+                fontsize=7.5,
+                color=PALETTE["text"],
+            )
         ax.axhline(0, color=PALETTE["axis"], linewidth=1)
         ax.set_xticks(x)
         ax.set_xticklabels(["Low", "Mid", "High"])
         ax.set_xlabel("Historical spin-wicket share tercile")
         ax.set_ylabel("Coefficient")
+        ax.margins(y=0.22)
         clean_axes(ax)
         fig.tight_layout()
         show_figure(fig)
@@ -1488,7 +2026,7 @@ with tab_dynamics:
 
     with right:
         if match_type == "Test":
-            section("Second new ball", "Why the over-80 jump is not wear")
+            section("Second new ball", "Why the over-80 jump is not wear", icon="🔴")
             ladder = dynamics["ladder"]
             labels = {
                 "1_all_deliveries": "All deliveries",
@@ -1520,10 +2058,23 @@ with tab_dynamics:
             ax.errorbar(
                 x, values, yerr=errors, fmt="none", ecolor="#334155", capsize=4, lw=1
             )
+            for xi, value, error in zip(x, values, errors):
+                va = "bottom" if value >= 0 else "top"
+                offset = 0.00018 if value >= 0 else -0.00018
+                ax.text(
+                    xi,
+                    value + (error if value >= 0 else -error) + offset,
+                    f"{value:+.4f}",
+                    ha="center",
+                    va=va,
+                    fontsize=7.5,
+                    color=PALETTE["text"],
+                )
             ax.axhline(0, color=PALETTE["axis"], linewidth=1)
             ax.set_xticks(x)
             ax.set_xticklabels(subset["label"], fontsize=8)
             ax.set_ylabel("Pace dot-share jump at over 80")
+            ax.margins(y=0.22)
             clean_axes(ax)
             fig.tight_layout()
             show_figure(fig)
@@ -1532,7 +2083,7 @@ with tab_dynamics:
                 "of the frontline seamers rather than a surface change."
             )
         else:
-            section("What this means", "A precise gradient with an attribution problem")
+            section("What this means", "A precise gradient with an attribution problem", icon="🧭")
             format_runs = format_phase[
                 format_phase["outcome"].eq("runs_per_ball")
             ].set_index("phase")
@@ -1597,6 +2148,7 @@ with tab_model:
     section(
         "What the match model is",
         "XGBoost on pre-match context; the target is a rule-derived behavioural proxy",
+        icon="🧪",
     )
     st.caption(
         f"Deployment refit on {card['training_rows']:,} labelled matches "
@@ -1617,7 +2169,7 @@ with tab_model:
 
     left, right = st.columns(2)
     with left:
-        section("Out-of-fold class report", "Rolling-origin predictions")
+        section("Out-of-fold class report", "Rolling-origin predictions", icon="🧾")
         predictions = load_predictions(match_type)
         report = classification_report(
             predictions["y_true"],
@@ -1647,7 +2199,7 @@ with tab_model:
         )
 
     with right:
-        section("Confusion matrix", "Rows are observed, columns predicted")
+        section("Confusion matrix", "Rows are observed, columns predicted", icon="🔢")
         matrix = confusion_matrix(
             predictions["y_true"], predictions["y_pred"], labels=list(CLASS_ORDER)
         )
@@ -1658,13 +2210,74 @@ with tab_model:
         )
         st.dataframe(matrix_table, width="stretch")
 
-    section(
-        "Reliability by predicted class",
-        "Grouped by what the model predicted, not by the observed label",
-    )
     confidence = predictions[
         ["probability_batting", "probability_pace", "probability_spin"]
     ].max(axis=1)
+    correct = predictions["y_true"].eq(predictions["y_pred"])
+
+    section(
+        "Where the model is strong and weak",
+        "Per-class F1 and the spread of predicted confidence",
+        icon="⚖️",
+    )
+    chart_left, chart_right = st.columns(2)
+    with chart_left:
+        f1_values = [
+            float(report_table.loc[CLASS_SHORT[label], "F1"]) for label in CLASS_ORDER
+        ]
+        fig, ax = plt.subplots(figsize=(5.8, 3.2))
+        bars = ax.bar(
+            list(CLASS_ORDER),
+            f1_values,
+            color=[CLASS_COLORS[label] for label in CLASS_ORDER],
+            width=0.56,
+        )
+        for bar, value in zip(bars, f1_values):
+            ax.text(
+                bar.get_x() + bar.get_width() / 2,
+                value + 0.015,
+                f"{value:.3f}",
+                ha="center",
+                va="bottom",
+                fontsize=9,
+                color=PALETTE["text"],
+            )
+        ax.set_ylim(0, max(0.7, max(f1_values) * 1.18))
+        ax.set_ylabel("Out-of-fold F1")
+        ax.set_title("Per-class F1", loc="left", fontsize=11, fontweight="bold")
+        clean_axes(ax)
+        fig.tight_layout()
+        show_figure(fig)
+    with chart_right:
+        conf_bins = np.linspace(0.3, 1.0, 15)
+        fig, ax = plt.subplots(figsize=(5.8, 3.2))
+        ax.hist(
+            [confidence[correct], confidence[~correct]],
+            bins=conf_bins,
+            stacked=True,
+            color=[CLASS_COLORS["Batting"], "#ef4444"],
+            alpha=0.85,
+            label=["Correct", "Incorrect"],
+        )
+        ax.set_xlabel("Maximum predicted probability")
+        ax.set_ylabel("Matches")
+        ax.set_title("Prediction confidence", loc="left", fontsize=11, fontweight="bold")
+        ax.legend(frameon=False, fontsize=9)
+        clean_axes(ax)
+        fig.tight_layout()
+        show_figure(fig)
+    st.caption(
+        "F1 balances precision and recall for each proxy class. The confidence "
+        "histogram shows where the model commits: a well-behaved model places most "
+        "matches at higher confidence when it is right, but the proxy label limits "
+        "how much any of this can say about the pitch."
+    )
+
+    section(
+        "Reliability by predicted class",
+        "Grouped by what the model predicted, not by the observed label",
+        icon="🎚️",
+    )
     reliability = (
         pd.DataFrame(
             {
@@ -1711,8 +2324,7 @@ with tab_model:
         "the per-class recall in the class report."
     )
 
-    section("Calibration", "Does a 70% prediction happen 70% of the time?")
-    correct = predictions["y_true"].eq(predictions["y_pred"])
+    section("Calibration", "Does a 70% prediction happen 70% of the time?", icon="📐")
     bins = np.linspace(0.3, 1.0, 8)
     bucket = pd.cut(confidence, bins=bins, include_lowest=True)
     calibration = (
@@ -1721,37 +2333,102 @@ with tab_model:
         .agg(mean_confidence=("confidence", "mean"), accuracy=("correct", "mean"), n=("correct", "size"))
         .reset_index(drop=True)
     )
-    fig, ax = plt.subplots(figsize=(5.8, 3.8))
-    ax.plot([0.3, 1.0], [0.3, 1.0], linestyle="--", color=PALETTE["muted"], linewidth=1)
-    ax.plot(
-        calibration["mean_confidence"],
-        calibration["accuracy"],
-        marker="o",
-        color=PALETTE["axis"],
-        linewidth=2,
-    )
-    ax.set_xlabel("Mean predicted confidence")
-    ax.set_ylabel("Observed accuracy")
-    ax.set_xlim(0.25, 1.02)
-    ax.set_ylim(0.0, 1.02)
-    clean_axes(ax)
-    fig.tight_layout()
-    show_figure(fig)
+    cal_left, cal_right = st.columns([1.35, 1])
+    with cal_left:
+        fig, ax = plt.subplots(figsize=(6.2, 4.0))
+        ax.fill_between(
+            [0.3, 1.0],
+            [0.3 - 0.05, 1.0 - 0.05],
+            [0.3 + 0.05, 1.0 + 0.05],
+            color=CLASS_COLORS["Batting"],
+            alpha=0.10,
+            linewidth=0,
+            label="±5 pp band",
+        )
+        ax.plot([0.3, 1.0], [0.3, 1.0], linestyle="--", color=PALETTE["muted"], linewidth=1)
+        ax.plot(
+            calibration["mean_confidence"],
+            calibration["accuracy"],
+            marker="o",
+            color=PALETTE["accent"],
+            linewidth=2.2,
+            markersize=5,
+        )
+        for _, row in calibration.iterrows():
+            ax.annotate(
+                f"n={int(row['n'])}",
+                (row["mean_confidence"], row["accuracy"]),
+                textcoords="offset points",
+                xytext=(6, 5),
+                fontsize=7,
+                color=PALETTE["muted"],
+            )
+        ax.set_xlabel("Mean predicted confidence")
+        ax.set_ylabel("Observed accuracy")
+        ax.set_xlim(0.25, 1.02)
+        ax.set_ylim(0.0, 1.02)
+        ax.legend(frameon=False, fontsize=8, loc="upper left")
+        clean_axes(ax)
+        fig.tight_layout()
+        show_figure(fig)
+    with cal_right:
+        st.markdown(
+            f"""
+            <div class="side-card" style="margin-top:6px;">
+              <div class="k">Expected calibration error</div>
+              <div class="v" style="font-size:32px;color:{PALETTE['accent']};">
+                {rolling['pooled_ece']:.3f}
+              </div>
+              <div class="small-muted" style="margin-bottom:10px;">
+                Average gap between confidence and accuracy across bins.
+              </div>
+              <hr style="margin:10px 0;">
+              <div class="small-muted" style="line-height:1.7;">
+                <b style="color:{PALETTE['text']};">On the diagonal</b> — a 70% call wins 70% of the time.<br>
+                <b style="color:{PALETTE['text']};">Above the line</b> — under-confident.<br>
+                <b style="color:{PALETTE['text']};">Below the line</b> — over-confident.
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
     st.caption(
-        f"Points below the diagonal are over-confident. ECE = {rolling['pooled_ece']:.3f}. "
+        "Points below the diagonal are over-confident. An ECE of "
+        f"{rolling['pooled_ece']:.3f} means the average confidence is about "
+        f"{rolling['pooled_ece'] * 100:.1f} percentage points away from observed accuracy. "
         "The y-axis starts at zero."
     )
 
-    section("Global feature importance", "Gain-based, aggregated back to raw inputs")
+    section("Global feature importance", "Gain-based, aggregated back to raw inputs", icon="🏅")
     estimator = model.named_steps["model"]
     preprocessing = model.named_steps["preprocessing"]
     names = list(preprocessing.get_feature_names_out())
     importance = pd.Series(estimator.feature_importances_, index=names)
     grouped = importance.groupby(importance.index.map(raw_feature)).sum()
     grouped = grouped.sort_values(ascending=False).head(12).iloc[::-1]
-    fig, ax = plt.subplots(figsize=(8.5, 4.0))
-    ax.barh([pretty_feature(name) for name in grouped.index], grouped, color=PALETTE["axis"], height=0.62)
+    fig, ax = plt.subplots(figsize=(8.8, 4.1))
+    importance_colors = [
+        PALETTE["accent"] if position >= len(grouped) - 3 else PALETTE["neutral"]
+        for position in range(len(grouped))
+    ]
+    bars = ax.barh(
+        [pretty_feature(name) for name in grouped.index],
+        grouped,
+        color=importance_colors,
+        height=0.64,
+    )
+    for bar, value in zip(bars, grouped):
+        ax.text(
+            value + grouped.max() * 0.012,
+            bar.get_y() + bar.get_height() / 2,
+            f"{value:.2f}",
+            va="center",
+            ha="left",
+            fontsize=8,
+            color=PALETTE["text"],
+        )
     ax.set_xlabel("Relative importance")
+    ax.margins(x=0.14)
     clean_axes(ax)
     ax.grid(axis="x", alpha=0.25)
     ax.grid(axis="y", visible=False)
@@ -1780,6 +2457,7 @@ with tab_method:
     section(
         "What this prototype is — and is not",
         "A decision aid built on a proxy label and an audit, not a pitch sensor",
+        icon="🧭",
     )
     st.markdown(
         """
@@ -1794,8 +2472,35 @@ with tab_method:
         a selection tool or a broadcast claim.
         """
     )
+    st.markdown(
+        """
+        <div class="pipeline">
+          <div class="pipe-step">
+            <div class="pipe-num">01 · DATA</div>
+            <div class="pipe-name">Cricsheet ball-by-ball</div>
+            <div class="pipe-desc">6.78M deliveries; legal spin and pace deliveries only for the dynamics panel.</div>
+          </div>
+          <div class="pipe-step">
+            <div class="pipe-num">02 · LABEL</div>
+            <div class="pipe-name">Rule-derived proxy</div>
+            <div class="pipe-desc">Batting, Pace or Spin from early run rate, dot share and wicket mix.</div>
+          </div>
+          <div class="pipe-step">
+            <div class="pipe-num">03 · MODEL</div>
+            <div class="pipe-name">XGBoost + rolling CV</div>
+            <div class="pipe-desc">Predicts agreement with the proxy label, never the physical pitch.</div>
+          </div>
+          <div class="pipe-step">
+            <div class="pipe-num">04 · AUDIT</div>
+            <div class="pipe-name">Six falsification checks</div>
+            <div class="pipe-desc">Precision is separated from attribution before anything is called wear.</div>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
-    section("Proxy label rules")
+    section("Proxy label rules", icon="🏷️")
     st.dataframe(
         pd.DataFrame(
             [
@@ -1819,7 +2524,7 @@ with tab_method:
         "Wides and no-balls are excluded from legal-ball denominators."
     )
 
-    section("The dynamics estimand")
+    section("The dynamics estimand", icon="🎯")
     st.markdown(
         """
         - **Unit:** an over × bowling-style cell inside a match innings (spin or pace).
@@ -1833,7 +2538,7 @@ with tab_method:
         """
     )
 
-    section("The six checks")
+    section("The six checks", icon="🧪")
     t20_dot = dynamics["decomposition"][
         dynamics["decomposition"]["match_type"].eq("T20")
         & dynamics["decomposition"]["outcome"].eq("dot")
@@ -1895,45 +2600,82 @@ with tab_method:
         [
             [
                 "1. Correct null",
-                "Permutation null is mis-centred; a null-imposed wild cluster bootstrap centres it at zero",
-                f"Dot z = {z_text} (T20 / ODI / Test); permutation p-values are not used",
+                "Null-imposed bootstrap",
+                f"Dot z = {z_text}",
             ],
             [
                 "2. Phase",
-                "Estimate the same coefficient inside each phase",
-                f"Runs per ball reverses sign in {runs_text}; T20 dot share "
-                f"{t20_phase.loc['powerplay', 'coefficient']:+.4f} in the powerplay "
-                f"and {t20_phase.loc['death', 'coefficient']:+.4f} at the death",
+                "Within-phase",
+                f"Runs reverse in {runs_text}; T20 dot "
+                f"{t20_phase.loc['powerplay', 'coefficient']:+.4f} → "
+                f"{t20_phase.loc['death', 'coefficient']:+.4f}",
             ],
             [
                 "3. Innings boundary",
-                "Drop the first and last over of each innings",
+                "Trim innings edges",
                 f"T20 runs {t20_runs_before['age_x_spin_coef']:+.5f} → "
                 f"{t20_trim['coefficient']:+.5f} (p = {t20_trim['p_value']:.2f})",
             ],
             [
-                "4. Bowler composition",
-                "Exact variance-weighted within/between decomposition",
-                f"Composition is {share['T20']:+.0%} of the T20 coefficient, "
-                f"{share['ODI']:+.0%} in ODI and {share['Test']:+.0%} in Test",
+                "4. Composition",
+                "Within/between",
+                f"{share['T20']:+.0%} T20 · {share['ODI']:+.0%} ODI · "
+                f"{share['Test']:+.0%} Test",
             ],
             [
                 "5. Persistence",
-                "Correlate the first- and second-innings slopes",
-                f"T20 r = {t20_persist['pearson_r']:+.3f} (p = {t20_persist['pearson_p']:.2f})",
+                "Innings correlation",
+                f"T20 r = {t20_persist['pearson_r']:+.3f} "
+                f"(p = {t20_persist['pearson_p']:.2f})",
             ],
             [
                 "6. Prediction",
-                "Add the age × spin term to linear and flexible held-out models",
-                f"T20 runs {t20_gain['relative_improvement'] * 100:+.3f}% (95% CI "
-                f"{t20_gain['ci_low'] * 100:+.3f}% to {t20_gain['ci_high'] * 100:+.3f}%); "
-                f"best of 12 cells +{max_gain * 100:.3f}% linear, "
+                "Held-out models",
+                f"T20 runs {t20_gain['relative_improvement'] * 100:+.3f}% "
+                f"(95% CI {t20_gain['ci_low'] * 100:+.3f}% to "
+                f"{t20_gain['ci_high'] * 100:+.3f}%); best of 12 "
+                f"+{max_gain * 100:.3f}% linear, "
                 f"+{max_gain_flexible * 100:.3f}% flexible",
             ],
         ],
-        columns=["Check", "What is done", "Result"],
+        columns=["Check", "Test", "Result"],
     )
-    st.dataframe(audit, hide_index=True, width="stretch")
+    st.dataframe(
+        audit,
+        hide_index=True,
+        width="stretch",
+        column_config={
+            "Check": st.column_config.TextColumn(width="small"),
+            "Test": st.column_config.TextColumn(width="small"),
+            "Result": st.column_config.TextColumn(width="large"),
+        },
+    )
+    check_cards = [
+        ("01 · NULL", "Centred at zero", f"Dot z = {z_text}", "#10b981",
+         "Null-imposed wild cluster bootstrap."),
+        ("02 · PHASE", "Sign reverses", f"{runs_text.title()}", "#ef4444",
+         "A single wear direction cannot do this."),
+        ("03 · EDGES", "Channel disappears", f"p = {t20_trim['p_value']:.2f}", "#ef4444",
+         "T20 runs gradient after trimming innings edges."),
+        ("04 · COMPOSITION", "Small share", f"{share['T20']:+.0%} T20", "#f59e0b",
+         "Bowler mix is not the whole story."),
+        ("05 · PERSISTENCE", "No carry-over", f"r = {t20_persist['pearson_r']:+.3f}", "#ef4444",
+         "First- and second-innings slopes are unrelated."),
+        ("06 · PREDICTION", "Below noise", f"+{max_gain * 100:.3f}%", "#ef4444",
+         "Best held-out gain across 12 cells."),
+    ]
+    st.markdown(
+        '<div class="check-grid">'
+        + "".join(
+            f'<div class="check-card" style="border-top:3px solid {color};">'
+            f'<div class="check-kicker">{kicker}</div>'
+            f'<div class="check-value" style="color:{color};">{value}</div>'
+            f'<div class="check-note">{note}</div></div>'
+            for kicker, value, _detail, color, note in check_cards
+        )
+        + "</div>",
+        unsafe_allow_html=True,
+    )
     st.caption(
         "The verdict is not that the gradient is absent. It is that a precise gradient "
         "does not identify a surface process. The last candidate — the across-innings "
@@ -1944,7 +2686,7 @@ with tab_method:
         "1.9% on average but leaves the wear gain below 0.05%."
     )
 
-    section("Toss & line-ups")
+    section("Toss & line-ups", icon="🎯")
     st.markdown(
         """
         - **Question.** If the selected side wins the toss, does batting or fielding
@@ -1977,7 +2719,7 @@ with tab_method:
         """
     )
 
-    section("Reproducibility")
+    section("Reproducibility", icon="⚙️")
     st.code(
         "\n".join(
             [
@@ -2001,7 +2743,7 @@ with tab_method:
         language="powershell",
     )
 
-    section("Limitations")
+    section("Limitations", icon="⚠️")
     st.markdown(
         """
         - **Proxy labels.** The match model is graded against rule-derived classes, not
@@ -2021,7 +2763,17 @@ with tab_method:
 
 st.divider()
 st.markdown(
-    '<div class="small-muted">Phase-I prototype · 1RV25ET007 Aravind R · '
-    "1RV25EC154 Rishab H R · 1RV25EC229 Ujwal S Nair · RVCE</div>",
+    f"""
+    <div style="display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;align-items:flex-end;">
+      <div>
+        <div style="font-weight:850;color:{PALETTE['text']};font-size:14px;">Pitch Brief</div>
+        <div class="small-muted">Phase-I research prototype · proxy labels, not pitch sensors.</div>
+      </div>
+      <div class="small-muted" style="text-align:right;">
+        1RV25ET007 Aravind R · 1RV25EC154 Rishab H R ·
+        1RV25EC229 Ujwal S Nair · RVCE
+      </div>
+    </div>
+    """,
     unsafe_allow_html=True,
 )

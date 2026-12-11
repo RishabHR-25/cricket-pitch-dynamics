@@ -720,3 +720,20 @@ subsections, 24 tables, 18 figures and 21 references. The earlier DOCX predated
 the wear-analysis sections, so the page count rose from 23 to 49. The rebuild
 uses pandoc 3.9 for Markdown-to-DOCX conversion plus the original document as a
 reference doc, and Word COM for the PDF export.
+
+The Pitch Brief dashboard was redesigned on 11 December 2026. The change is
+presentational and interactional only: every model, table and caveat still reads
+from the committed artifacts, and the proxy-label framing is unchanged. The app
+now has a theme-aware design system (typography, spacing, pill tabs, metric and
+chart cards, responsive rules), a live hero that names the selected fixture and
+expected proxy class, and a redesigned sidebar with a current-brief summary and a
+short how-to. The match brief adds a class-mix bar, a recent-form strip, a
+format-relative run-rate delta and value labels on the driver chart; the toss tab
+adds a posterior-probability gauge; the dynamics tab adds an across-format
+gradient comparison and filters ball-age curves to bins with at least 500
+deliveries so sparse late balls cannot bend the curve; the model card adds a
+per-class F1 chart, a confidence histogram and a calibration reading panel; and
+the method tab adds a pipeline diagram and six check cards. The five dashboard
+screenshots were refreshed and the Phase-I report DOCX and PDF were rebuilt from
+the current Markdown. The rebuilt report remains 49 pages, 15,224 words, 24
+tables, 18 figures and 21 references. The dashboard smoke tests pass (3 passed).
