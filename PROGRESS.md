@@ -773,3 +773,31 @@ references, with every caption on the same page as its figure. The rebuild
 script now starts from the pristine pre-rebuild DOCX, so image parts from
 earlier runs no longer accumulate and the file fell from 14.5 MB to 4.9 MB. The
 dashboard smoke tests pass (3 passed).
+
+## Final pre-submission verification (2026-12-13)
+
+One end-to-end pass was run across the three deliverables. No content defects
+were found, so no artifact was rebuilt.
+
+- Dashboard. `dashboard/app.py` compiles and `tests/test_dashboard_app.py`
+  passes (3 passed). A headless browser opened the deep link
+  `?format=T20&venue=25b64fb5&date=2026-12-11&toss=bat`; the address bar stayed
+  stable, the hero card showed Kingsmead, Durban, T20, 11 Dec 2026, Pace at 71%
+  and "Agreement, not measurement", and the sidebar "Share this brief" link
+  reproduced the same URL. All five tabs rendered without exceptions, with 13
+  metrics and 11 dataframes and no stray `None` text. The model-card tab carries
+  0.453 macro-F1 and per-class F1 0.176 / 0.695 / 0.488 as in the report.
+- Phase-I report. The DOCX and PDF remain 49 pages with 24 tables, 18 figures
+  and 21 references; every figure caption sits on the same page as its figure,
+  the cover, running header and `Page n | 49` footer are intact, the dashboard
+  screenshots are 1600 px wide, and Figures 14-18 print coefficient axes at
+  x 1,000 (the scale is stated on the axis and in the Section 11 lead-in). No
+  stale "1600 x 2200" text or stale fixture date remains.
+- IEEE CAI 2027 paper. `IEEE_CAI_2027_anonymous.pdf` is still 6 pages in the
+  IEEE conference layout with one figure, five tables and 21 references. The
+  title block is anonymised, the DOCX core properties are blank, and the PDF
+  contains no author, institution or roll-number strings. It has no dashboard
+  text and does not quote 0.453. The Acknowledgment keeps the AI-assistance
+  disclosure.
+- Repository. Only `paper/main.tex` and `paper/IEEE_CAI_2027_Overleaf.zip`
+  remain untracked, as intended. The working tree is otherwise clean.
