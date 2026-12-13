@@ -973,7 +973,7 @@ The dashboard is a Streamlit application (`dashboard/app.py`) with five tabs. It
 | Model card | Rolling-origin macro-F1, the per-class report, the confusion matrix, reliability by predicted class and a calibration curve |
 | Method and caveats | The proxy label rule, the estimation unit, the six identification checks and the commands that reproduce every artifact |
 
-Figures 8 to 12 in Section 11 are screenshots of the running prototype. They were captured at 1600 × 2200 from the committed artifacts; the example is a men's T20 international brief for Kingsmead, Durban, with a fixture date of 10 December 2026. The interface repeats the central limitation on every tab: the model predicts agreement with a rule-derived label and does not measure the pitch.
+Figures 8 to 12 in Section 11 are screenshots of the running prototype. They were captured at 1600 px wide from the committed artifacts; the example is a men's T20 international brief for Kingsmead, Durban, with a fixture date of 11 December 2026. The interface repeats the central limitation on every tab: the model predicts agreement with a rule-derived label and does not measure the pitch.
 
 ### 9.2 Development process
 
@@ -1015,7 +1015,7 @@ The figures below summarise the problem, the method, the data coverage and the p
 
 ![Label rules](presentation_images/label_rules.png)
 
-**Figure 3 — Label rules.** The batting, spin and pace proxy rules used for each format.
+**Figure 3 — Label rules.** The batting, spin and pace proxy rules, drawn for T20. ODI and Test apply the same ordering with their own thresholds.
 
 ![Pitch types](presentation_images/pitch_types.png)
 
@@ -1023,7 +1023,7 @@ The figures below summarise the problem, the method, the data coverage and the p
 
 ![Venue profiles](presentation_images/venues.png)
 
-**Figure 5 — Venue profiles.** Run rate, boundary share, wickets per twenty overs and spin wicket share by venue.
+**Figure 5 — Venue profiles.** Run rate against spin wicket share for each venue, with bubble area proportional to matches played. Labels mark the extreme venues.
 
 ![Data coverage](presentation_images/coverage.png)
 
@@ -1031,9 +1031,9 @@ The figures below summarise the problem, the method, the data coverage and the p
 
 ![Proposed output](presentation_images/output_card.png)
 
-**Figure 7 — Proposed output.** The toss recommendation card with drivers and confidence.
+**Figure 7 — Proposed output.** The toss recommendation card: class probabilities, the recommendation and the top drivers behind it.
 
-Figures 8 to 12 are screenshots of the running prototype described in Section 9. They were captured at 1600 × 2200 from the committed artifacts; the example is a men's T20 international brief for Kingsmead, Durban, with a fixture date of 10 December 2026.
+Figures 8 to 12 are screenshots of the running prototype described in Section 9. They were captured at 1600 px wide from the committed artifacts; the example is a men's T20 international brief for Kingsmead, Durban, with a fixture date of 11 December 2026.
 
 ![Dashboard match brief](reports/figures/dashboard_1_match_brief.png)
 
@@ -1055,7 +1055,7 @@ Figures 8 to 12 are screenshots of the running prototype described in Section 9.
 
 **Figure 12 — Dashboard, method and caveats.** The proxy label rule, the estimation unit, the six identification checks and the commands that reproduce every artifact.
 
-The next six figures are generated directly from the ball-by-ball analysis and are the visual evidence for Sections 7.8 to 7.10.
+The next six figures are generated directly from the ball-by-ball analysis and are the visual evidence for Sections 7.8 to 7.10. Coefficient axes in Figures 14 to 18 are multiplied by 1,000 so that the small estimates stay readable.
 
 ![Wear curves](reports/figures/fig1_wear_curves.png)
 

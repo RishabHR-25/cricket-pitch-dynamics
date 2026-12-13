@@ -17,6 +17,7 @@ import json
 import sys
 from datetime import date, timedelta
 from pathlib import Path
+from urllib.parse import quote
 
 import joblib
 import matplotlib.pyplot as plt
@@ -756,6 +757,7 @@ st.markdown(
         flex: 1 1 108px; min-width: 96px; border-radius: 12px; padding: 9px 11px;
         border: 1px solid __BORDER__; background: __PANEL__;
         box-shadow: 0 4px 12px __SHADOW__;
+        transition: transform .15s ease, border-color .15s ease;
     }
     .form-date { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: __MUTED__; font-weight: 700; }
     .form-class { font-size: 14px; font-weight: 800; margin: 2px 0 1px 0; }
@@ -775,6 +777,10 @@ st.markdown(
     .check-card {
         border: 1px solid __BORDER__; border-radius: 13px; padding: 12px 13px;
         background: __PANEL__; box-shadow: 0 4px 12px __SHADOW__;
+        transition: transform .15s ease, border-color .15s ease;
+    }
+    .check-card:hover, .form-chip:hover {
+        transform: translateY(-1px); border-color: __ACCENT__;
     }
     .check-kicker { font-size: 10px; letter-spacing: .10em; text-transform: uppercase; color: __MUTED__; font-weight: 700; }
     .check-value { font-size: 13px; font-weight: 800; margin: 3px 0 2px 0; }
@@ -816,29 +822,42 @@ st.markdown(
     [data-testid="stMetricValue"] { font-weight: 850 !important; letter-spacing: -.02em; }
     [data-testid="stMetricDelta"] { font-weight: 700 !important; }
 
-    [data-testid="stTabs"] [data-baseweb="tab-list"] {
-        gap: 4px; background: __PANEL__; padding: 5px;
-        border: 1px solid __BORDER__; border-radius: 999px;
-        width: fit-content; box-shadow: 0 4px 14px __SHADOW__;
+    [data-testid="stTabs"] [role="tablist"] {
+        position: sticky; top: 0; z-index: 30;
+        gap: 4px; background: __BG__; padding: 9px 2px;
+        border-bottom: 1px solid __BORDER__;
+        width: 100%; max-width: 100%; flex-wrap: nowrap;
     }
-    [data-testid="stTabs"] [data-baseweb="tab"] {
+    [data-testid="stTab"] {
         height: auto; padding: 8px 15px; border-radius: 999px;
         background: transparent; color: __MUTED__; font-weight: 600; font-size: 13.5px;
+        border: 1px solid transparent; white-space: nowrap;
     }
-    [data-testid="stTabs"] [data-baseweb="tab"]:hover { color: __TEXT__; background: __ACCENT_SOFT__; }
-    [data-testid="stTabs"] [aria-selected="true"] {
+    [data-testid="stTab"] p { color: inherit !important; font-size: inherit; font-weight: inherit; }
+    [data-testid="stTab"]:hover { color: __TEXT__; background: __ACCENT_SOFT__; }
+    [data-testid="stTab"]:focus-visible,
+    .stButton > button:focus-visible,
+    .stDownloadButton > button:focus-visible {
+        outline: 2px solid __ACCENT__; outline-offset: 2px;
+    }
+    [data-testid="stTab"][aria-selected="true"] {
         color: __TEXT__ !important;
-        background: linear-gradient(135deg, rgba(245,158,11,.24), rgba(245,158,11,.07)) !important;
-        border: 1px solid rgba(245,158,11,.38);
+        background: rgba(245,158,11,.16) !important;
+        border-color: rgba(245,158,11,.46);
+        box-shadow: 0 2px 10px rgba(245,158,11,.10);
     }
-    [data-testid="stTabs"] [data-baseweb="tab-highlight"],
-    [data-testid="stTabs"] [data-baseweb="tab-border"] { display: none; }
+    [data-testid="stTabs"] .react-aria-SelectionIndicator { display: none; }
 
     [data-testid="stExpander"] {
         border: 1px solid __BORDER__; border-radius: 12px;
         background: __PANEL__; overflow: hidden;
     }
     [data-testid="stExpander"] summary { font-weight: 600; }
+
+    [data-testid="stCode"] pre,
+    [data-testid="stCode"] code {
+        white-space: pre-wrap !important; overflow-wrap: anywhere !important;
+    }
 
     [data-testid="stDataFrame"] {
         border: 1px solid __BORDER__; border-radius: 12px; overflow: hidden;
@@ -856,7 +875,8 @@ st.markdown(
         border-color: __ACCENT__; color: __ACCENT__;
         transform: translateY(-1px);
     }
-    [data-baseweb="select"] > div, [data-baseweb="input"] > div { border-radius: 10px !important; }
+    [data-testid="stSelectbox"] [role="group"],
+    [data-testid="stMultiSelect"] [role="group"] { border-radius: 10px !important; }
 
     hr { border-color: __BORDER__; }
     ::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -864,11 +884,18 @@ st.markdown(
     ::-webkit-scrollbar-thumb { background: __BORDER__; border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: __MUTED__; }
 
+    @media (prefers-reduced-motion: reduce) {
+        * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+        .prob-card:hover, .check-card:hover, .form-chip:hover,
+        .stButton > button:hover, .stDownloadButton > button:hover { transform: none; }
+    }
+
     @media (max-width: 900px) {
         .hero-title { font-size: 36px; }
         .hero-fixture { flex-basis: 100%; }
         .block-container { padding-left: .8rem; padding-right: .8rem; }
-        [data-testid="stTabs"] [data-baseweb="tab-list"] { width: 100%; overflow-x: auto; }
+        [data-testid="stTabs"] [role="tablist"] { width: 100%; overflow-x: auto; }
+        [data-testid="stTabs"] [role="tablist"]::-webkit-scrollbar { display: none; }
     }
     </style>
     """.replace("__BG__", PALETTE["bg"])
@@ -912,7 +939,20 @@ st.sidebar.caption(
     f"{len(matches):,} labelled matches"
 )
 
-match_type = st.sidebar.selectbox("Format", FORMATS, index=0)
+def _query_value(name: str) -> str | None:
+    """Read a single string query parameter, tolerating repeats and blanks."""
+    value = st.query_params.get(name)
+    if isinstance(value, list):
+        value = value[0] if value else None
+    return value or None
+
+
+requested_format = _query_value("format")
+match_type = st.sidebar.selectbox(
+    "Format",
+    FORMATS,
+    index=FORMATS.index(requested_format) if requested_format in FORMATS else 0,
+)
 
 format_venues = venue_directory[venue_directory["match_type"].eq(match_type)].copy()
 format_venues = format_venues.sort_values("matches", ascending=False)
@@ -950,11 +990,17 @@ venue_labels = {
     )
     for row in format_venues.itertuples()
 }
+requested_venue = _query_value("venue")
+venue_index = (
+    venue_options.index(requested_venue)
+    if requested_venue in venue_options
+    else venue_options.index(default_venue_key)
+)
 venue_key = st.sidebar.selectbox(
     "Venue",
     venue_options,
     format_func=lambda key: venue_labels.get(key, key),
-    index=venue_options.index(default_venue_key),
+    index=venue_index,
     key=f"venue_{match_type}",
     help="Search by venue name. The list is ordered by match count.",
 )
@@ -965,9 +1011,18 @@ venue_rows = matches[
 latest = venue_rows.iloc[-1]
 
 default_date = max(date.today(), (latest["date"].date() + timedelta(days=1)))
+requested_date = _query_value("date")
+try:
+    requested_date_value = date.fromisoformat(requested_date) if requested_date else None
+except ValueError:
+    requested_date_value = None
+if requested_date_value is None or not (
+    date(2001, 1, 1) <= requested_date_value <= date(2030, 12, 31)
+):
+    requested_date_value = default_date
 match_date = st.sidebar.date_input(
     "Match date",
-    value=default_date,
+    value=requested_date_value,
     min_value=date(2001, 1, 1),
     max_value=date(2030, 12, 31),
     key=f"date_{venue_key}",
@@ -981,6 +1036,9 @@ past = venue_rows[venue_rows["date"].lt(cutoff)]
 
 toss_counts = past["toss_decision"].value_counts(normalize=True)
 default_toss = toss_counts.idxmax() if len(toss_counts) else "field"
+requested_toss = (_query_value("toss") or "").lower()
+if requested_toss in {"field", "bat"}:
+    default_toss = requested_toss
 toss_choice = st.sidebar.radio(
     "Toss decision",
     ["Field", "Bat"],
@@ -994,6 +1052,21 @@ if len(toss_counts):
         f"At this venue, {toss_counts.get('field', 0):.0%} of toss winners chose to field "
         f"(n={len(past):,} before this date)."
     )
+
+# A brief is fully described by four parameters, so offer a link that reopens it
+# exactly. It is shown as a code block because Streamlit gives that a copy button.
+try:
+    base_url = (st.context.url or "").split("?")[0]
+except Exception:
+    base_url = ""
+if base_url:
+    share_url = (
+        f"{base_url}?format={quote(match_type)}&venue={quote(str(venue_key))}"
+        f"&date={match_date.isoformat()}&toss={quote(toss_choice.lower())}"
+    )
+    with st.sidebar.expander("🔗 Share this brief"):
+        st.caption("Copy the link to reopen this exact brief, or paste it into a report.")
+        st.code(share_url, language=None)
 
 with st.sidebar.expander("Advanced inputs"):
     genders = ["male", "female"]
@@ -1332,6 +1405,12 @@ with tab_brief:
     )
     table["Date"] = pd.to_datetime(table["Date"]).dt.strftime("%d %b %Y")
     table["Proxy label"] = table["Proxy label"].fillna("Unlabelled")
+    table["Toss"] = table["Toss"].fillna("Not recorded")
+    # Missing role data is common at smaller venues; show a dash rather than the
+    # literal "None" that pandas NaN renders as in a dataframe.
+    table["Spin wicket share"] = table["Spin wicket share"].map(
+        lambda value: "—" if pd.isna(value) else f"{value:.2f}"
+    )
     st.dataframe(
         table,
         hide_index=True,
@@ -1339,7 +1418,6 @@ with tab_brief:
         column_config={
             "Run rate": st.column_config.NumberColumn(format="%.2f"),
             "Early dot %": st.column_config.NumberColumn(format="%.1f"),
-            "Spin wicket share": st.column_config.NumberColumn(format="%.2f"),
         },
     )
 
@@ -1681,12 +1759,10 @@ with tab_toss:
                     [float(bat["high"]) - values[0], float(field["high"]) - values[1]],
                 ]
             )
-            ax.barh(
-                positions,
-                values,
-                color=["#10b981", "#3b82f6"],
-                height=0.5,
-            )
+            for position, value, colour in zip(
+                positions, values, ("#10b981", "#3b82f6")
+            ):
+                ax.plot(value, position, marker="o", markersize=9, color=colour)
             ax.errorbar(
                 values,
                 positions,
@@ -1708,8 +1784,9 @@ with tab_toss:
             fig.tight_layout()
             show_figure(fig)
             st.caption(
-                "Bars are shrunk toward the format baseline and the whiskers are "
-                "95% posterior intervals, so small venue samples move toward 50%."
+                "Points are venue estimates shrunk toward the format baseline and the "
+                "whiskers are 95% posterior intervals, so small venue samples move "
+                "toward 50%."
             )
 
         with chart_right:
@@ -2354,14 +2431,23 @@ with tab_model:
             linewidth=2.2,
             markersize=5,
         )
-        for _, row in calibration.iterrows():
+        for index, (_, row) in enumerate(calibration.iterrows()):
             ax.annotate(
                 f"n={int(row['n'])}",
                 (row["mean_confidence"], row["accuracy"]),
                 textcoords="offset points",
-                xytext=(6, 5),
+                # Alternate above and below the marker: consecutive bins often sit
+                # close together and the labels collide when they all go up-right.
+                xytext=(0, 12) if index % 2 == 0 else (0, -18),
+                ha="center",
                 fontsize=7,
                 color=PALETTE["muted"],
+                bbox=dict(
+                    boxstyle="round,pad=0.15",
+                    facecolor=PALETTE["panel"],
+                    edgecolor="none",
+                    alpha=0.9,
+                ),
             )
         ax.set_xlabel("Mean predicted confidence")
         ax.set_ylabel("Observed accuracy")

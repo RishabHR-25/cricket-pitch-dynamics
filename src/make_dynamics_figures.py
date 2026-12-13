@@ -26,8 +26,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.ticker import MaxNLocator
 
 FORMATS = ("T20", "ODI", "Test")
+# Coefficients sit around 0.001, so raw axes need three decimals that collide at
+# print width. Figs 2-6 report them multiplied by 1,000 and say so on the axis.
+COEF_SCALE = 1_000.0
 STYLE_COLORS = {"pace": "#1f77b4", "spin": "#d62728"}
 STYLE_LABELS = {"pace": "Pace", "spin": "Spin"}
 SPEC_LABELS = {
@@ -128,9 +132,9 @@ def specification_forest(path: Path, output: Path) -> None:
             for _, row in subset.iterrows():
                 y = position + offsets.get(row["spec"], 0.0)
                 axis.errorbar(
-                    row["age_x_spin_coef"],
+                    row["age_x_spin_coef"] * COEF_SCALE,
                     y,
-                    xerr=1.96 * row["age_x_spin_se"],
+                    xerr=1.96 * row["age_x_spin_se"] * COEF_SCALE,
                     fmt="o",
                     markersize=4,
                     color=colors.get(row["spec"], "black"),
@@ -146,7 +150,8 @@ def specification_forest(path: Path, output: Path) -> None:
         axis.set_yticks(y_positions)
         axis.set_yticklabels(labels, fontsize=9)
         axis.grid(axis="x", alpha=0.25)
-        axis.set_xlabel("Age x spin coefficient (95% CI)")
+        axis.xaxis.set_major_locator(MaxNLocator(nbins=4))
+        axis.set_xlabel("Age x spin coefficient, × 1,000 (95% CI)")
     handles = [
         plt.Line2D([], [], marker="o", linestyle="", color=colors[spec], label=SPEC_LABELS[spec])
         for spec in SPEC_LABELS
@@ -173,8 +178,8 @@ def convergent_validity(venue_path: Path, moisture_path: Path, output: Path) -> 
             subset = subset.assign(order=subset["spin_friendliness"].map(order)).sort_values("order")
             axes[0, column].errorbar(
                 subset["order"],
-                subset["coefficient"],
-                yerr=1.96 * subset["std_error"],
+                subset["coefficient"] * COEF_SCALE,
+                yerr=1.96 * subset["std_error"] * COEF_SCALE,
                 marker="o",
                 color="#1f4e79",
                 capsize=3,
@@ -184,8 +189,9 @@ def convergent_validity(venue_path: Path, moisture_path: Path, output: Path) -> 
             axes[0, column].set_xticklabels(["Low", "Mid", "High"])
             axes[0, column].set_title(f"{match_type}: venue spin-friendliness", fontsize=11)
             axes[0, column].grid(alpha=0.25)
+            axes[0, column].yaxis.set_major_locator(MaxNLocator(nbins=4))
             if column == 0:
-                axes[0, column].set_ylabel("Age x spin (dot-ball share)")
+                axes[0, column].set_ylabel("Age x spin, dot-ball share (× 1,000)")
     if moisture_path.exists():
         moisture = pd.read_csv(moisture_path)
         moisture = moisture[
@@ -200,8 +206,8 @@ def convergent_validity(venue_path: Path, moisture_path: Path, output: Path) -> 
             subset = subset.assign(order=subset["split"].map(order)).sort_values("order")
             axes[1, column].errorbar(
                 subset["order"],
-                subset["coefficient"],
-                yerr=1.96 * subset["std_error"],
+                subset["coefficient"] * COEF_SCALE,
+                yerr=1.96 * subset["std_error"] * COEF_SCALE,
                 marker="s",
                 color="#b8860b",
                 capsize=3,
@@ -211,8 +217,9 @@ def convergent_validity(venue_path: Path, moisture_path: Path, output: Path) -> 
             axes[1, column].set_xticklabels(["Fewer dry days", "More dry days"])
             axes[1, column].set_title(f"{match_type}: pre-match dry days", fontsize=11)
             axes[1, column].grid(alpha=0.25)
+            axes[1, column].yaxis.set_major_locator(MaxNLocator(nbins=4))
             if column == 0:
-                axes[1, column].set_ylabel("Age x spin (runs per ball)")
+                axes[1, column].set_ylabel("Age x spin, runs per ball (× 1,000)")
     figure.suptitle(
         "Convergent validity: the wear estimate is larger where the surface is more spin-friendly and drier",
         fontsize=12,
@@ -245,9 +252,9 @@ def phase_estimates(path: Path, output: Path) -> None:
             subset = subset.sort_values("order")
             for _, row in subset.iterrows():
                 axis.errorbar(
-                    row["coefficient"],
+                    row["coefficient"] * COEF_SCALE,
                     position,
-                    xerr=1.96 * row["std_error"],
+                    xerr=1.96 * row["std_error"] * COEF_SCALE,
                     fmt="o",
                     markersize=4,
                     color="#1f4e79" if outcome == "dot_share" else "#b8860b",
@@ -264,7 +271,8 @@ def phase_estimates(path: Path, output: Path) -> None:
         axis.set_yticks(positions)
         axis.set_yticklabels(labels, fontsize=8)
         axis.grid(axis="x", alpha=0.25)
-        axis.set_xlabel("Age x spin coefficient (95% CI)")
+        axis.xaxis.set_major_locator(MaxNLocator(nbins=5))
+        axis.set_xlabel("Age x spin coefficient, × 1,000 (95% CI)")
     handles = [
         plt.Line2D([], [], marker="o", linestyle="", color="#1f4e79", label="Dot-ball share"),
         plt.Line2D([], [], marker="o", linestyle="", color="#b8860b", label="Runs per ball"),
@@ -363,8 +371,8 @@ def new_ball_rule_figure(table_path: Path, output: Path) -> None:
         x = positions[match_type] + offsets[era]
         axis.errorbar(
             x,
-            row["coef"],
-            yerr=1.96 * row["se"],
+            row["coef"] * COEF_SCALE,
+            yerr=1.96 * row["se"] * COEF_SCALE,
             fmt="o",
             markersize=7,
             color=colors[era],
@@ -377,7 +385,9 @@ def new_ball_rule_figure(table_path: Path, output: Path) -> None:
     axis.set_xticklabels(
         ["ODI (rule applies)", "T20 (control)"]
     )
-    axis.set_ylabel("Age x spin coefficient, dot-ball share (95% CI)")
+    axis.set_xlim(-0.45, 1.45)
+    axis.yaxis.set_major_locator(MaxNLocator(nbins=5))
+    axis.set_ylabel("Age x spin coefficient, dot-ball share × 1,000 (95% CI)")
     axis.set_title(
         "Two new balls did not flatten the ODI age gradient",
         fontsize=12,

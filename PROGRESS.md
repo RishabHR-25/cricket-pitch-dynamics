@@ -737,3 +737,39 @@ the method tab adds a pipeline diagram and six check cards. The five dashboard
 screenshots were refreshed and the Phase-I report DOCX and PDF were rebuilt from
 the current Markdown. The rebuilt report remains 49 pages, 15,224 words, 24
 tables, 18 figures and 21 references. The dashboard smoke tests pass (3 passed).
+
+## Dashboard navigation and report refresh (2026-12-13)
+
+Streamlit 1.66 renders tabs with react-aria rather than BaseWeb, so the old
+`data-baseweb` selectors in `dashboard/app.py` had stopped matching and the tab
+styles were no longer applied. The styles now target `[data-testid="stTab"]` and
+`[role="tablist"]` and render as pills in a sticky, full-width bar, with visible
+focus rings, hover feedback and a reduced-motion fallback. Cards and form chips
+lift slightly on hover, the scrollbars follow the palette, and long code lines
+wrap instead of forcing a horizontal scroll.
+
+The brief is now addressable. `?format=`, `?venue=`, `?date=` and `?toss=` are
+read on load, and a "Share this brief" expander in the sidebar shows a copyable
+link that reopens the exact selection. The address bar is no longer rewritten on
+every interaction, so the link shown is the one that was copied, not a moving
+target. Missing values in the recent-matches table render as an em dash or
+"Not recorded" rather than pandas' `None`, and the toss panel keeps the
+dot-and-whisker form, since bars from a clipped axis would overstate the
+difference between 49.7% and 51.2%. Calibration-bin `n` labels alternate above
+and below the markers so consecutive bins no longer collide.
+
+The generated dynamics figures (14-18) now print coefficient axes at x 1,000
+with the scale stated in the axis label, and the T20 two-new-ball panel uses a
+tighter x range, so the small estimates stay legible without overlapping tick
+labels. Captions for Figures 3, 5 and 7 in the report were corrected to match
+what the panels actually show.
+
+The five dashboard screenshots were recaptured at 1600 px wide from the
+committed artifacts. Each crop now ends at a section boundary measured from the
+rendered DOM rather than at a fixed pixel height, so no figure ends mid-panel.
+Figures 8-12 show the 11 December 2026 fixture named in the report. The Phase-I
+DOCX and PDF were rebuilt: 49 pages, 15,268 words, 24 tables, 18 figures and 21
+references, with every caption on the same page as its figure. The rebuild
+script now starts from the pristine pre-rebuild DOCX, so image parts from
+earlier runs no longer accumulate and the file fell from 14.5 MB to 4.9 MB. The
+dashboard smoke tests pass (3 passed).
