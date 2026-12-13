@@ -890,6 +890,12 @@ st.markdown(
         .stButton > button:hover, .stDownloadButton > button:hover { transform: none; }
     }
 
+    @media (min-width: 901px) and (max-width: 1440px) {
+        /* The fixture card wraps below the copy at laptop widths; let it use the
+           full row so the hero does not end in a narrow, left-hugging column. */
+        .hero-fixture { flex: 1 1 100%; max-width: 100%; }
+    }
+
     @media (max-width: 900px) {
         .hero-title { font-size: 36px; }
         .hero-fixture { flex-basis: 100%; }
