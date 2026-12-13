@@ -234,6 +234,8 @@ No paid software or paid data was used.
 
 ### 7.1 Data audit
 
+**Table 7.1: Match and label coverage by format**
+
 | Quantity | T20 | ODI | Test |
 | --- | --- | --- | --- |
 | Matches with a complete early window | 14,109 | 3,113 | 921 |
@@ -265,6 +267,8 @@ An early descriptive version of the Pitch Wear Index compared second-innings wit
 Results on the chronological hold-out (the most recent 20% of unique match
 dates), using match-day weather and pre-match moisture features:
 
+**Table 7.2: Hold-out performance by format**
+
 | Format | Test n | Accuracy | Balanced accuracy | Macro-F1 (95% CI) | Majority macro-F1 | Log loss |
 | --- | --- | --- | --- | --- | --- | --- |
 | T20 | 576 | 0.559 | 0.461 | 0.443 (0.400–0.486) | 0.269 | 0.912 |
@@ -292,6 +296,8 @@ tested exactly once, always using earlier matches only. The venue-history window
 was then tuned per format on the same folds (five prior matches for T20 and ODI,
 ten for Test). Pooled out-of-fold macro-F1 with a 1,000-resample bootstrap 95%
 interval, and Expected Calibration Error (ECE):
+
+**Table 7.3: Rolling-origin performance and calibration by variant**
 
 | Variant | T20 | ODI | Test | ECE (T20 / ODI / Test) |
 | --- | --- | --- | --- | --- |
@@ -347,6 +353,8 @@ a **descriptive** tool and, if used at all, with gender-stratified reporting.
 
 The role-curation curve shows the return on manual review:
 
+**Table 7.4: Role-curation curve for T20**
+
 | Top missing players curated | Wicket coverage | Role-complete T20Is |
 | --- | --- | --- |
 | 0 | 42.0% | 919 |
@@ -371,6 +379,8 @@ row.
 To test that stability directly, every label was recomputed with each cut-off
 scaled by ±5% and ±10% (`src/label_sensitivity.py`, output
 `label_sensitivity.csv`). Agreement is measured against the shipped labels:
+
+**Table 7.5: Label stability under threshold perturbation**
 
 | Perturbation | ODI | T20 | Test |
 | --- | --- | --- | --- |
@@ -421,12 +431,12 @@ aggregate to **855,659 over x style cells**. Of all deliveries, 22.6% have an
 unknown bowler style and are excluded; this is the
 price of the conservative role protocol and it is reported rather than hidden.
 
-Table 7.7 gives the age x spin coefficient under the three fixed-effect
+Table 7.6 gives the age x spin coefficient under the three fixed-effect
 specifications. The sign convention is that a negative coefficient on runs per
 ball means spin's scoring advantage grows as the ball ages, which is what wear
 predicts.
 
-**Table 7.7: Age x spin coefficient by outcome and specification**
+**Table 7.6: Age x spin coefficient by outcome and specification**
 
 | Format | Outcome | Venue FE | Match FE | Match x innings FE |
 | --- | --- | --- | --- | --- |
@@ -453,12 +463,12 @@ share** is null except for a weak negative in Test. A wicket mixes catches,
 run-outs, tail-enders and bowler skill, so it is a poor indicator of turn; the
 dot ball is the cleaner behavioural marker.
 
-Table 7.8 asks whether the two live channels survive three checks: dropping the
+Table 7.7 asks whether the two live channels survive three checks: dropping the
 first and last over of every innings, restricting to established bowlers with at
 least 300 legal balls, and estimating only in the middle overs, where both
 styles genuinely bowl.
 
-**Table 7.8: Robustness of the match fixed-effects estimate**
+**Table 7.7: Robustness of the match fixed-effects estimate**
 
 | Format | Outcome | Pooled | Drop first/last over | Established bowlers | Middle overs only |
 | --- | --- | --- | --- | --- | --- |
@@ -479,10 +489,10 @@ by the innings boundary, which is exactly where pace bowls and spin rarely does.
 In ODI the runs coefficient is more stable, but it too reverses inside the middle
 overs.
 
-That reversal is the key diagnostic, and Table 7.9 shows why. Re-estimating
+That reversal is the key diagnostic, and Table 7.8 shows why. Re-estimating
 inside each phase separates three regimes.
 
-**Table 7.9: Age x spin coefficient inside each phase**
+**Table 7.8: Age x spin coefficient inside each phase**
 
 | Format | Phase | Dot-ball share | Runs per ball |
 | --- | --- | --- | --- |
@@ -567,9 +577,9 @@ estimation sample.
 **Cross-innings persistence.** If the coefficient measures a surface, the same
 match should show a similar coefficient in both innings. Estimating the
 coefficient separately inside each innings and correlating the two across matches
-gives the answer in Table 7.10.
+gives the answer in Table 7.9.
 
-**Table 7.10: Correlation of the innings-level coefficient across the two innings
+**Table 7.9: Correlation of the innings-level coefficient across the two innings
 of the same match**
 
 | Format | Outcome | Matches | Pearson r | p |
@@ -596,10 +606,10 @@ league-wide and venue-level statistic**, and that a match-level index needs many
 more spin overs per innings than a T20 provides.
 
 **Out-of-sample predictive gain.** A wear term should help predict held-out play.
-Table 7.11 compares a ridge model of over-level outcomes with and without the
+Table 7.10 compares a ridge model of over-level outcomes with and without the
 age x spin term, using four expanding-window folds over dates.
 
-**Table 7.11: Weighted mean squared error with and without the age x spin term**
+**Table 7.10: Weighted mean squared error with and without the age x spin term**
 
 | Format | Outcome | Baseline MSE | With wear | Relative gain | 95% CI |
 | --- | --- | --- | --- | --- | --- |
@@ -622,7 +632,7 @@ model. It belongs in the analysis layer, not the feature store.
 expanding windows and then on the following window tests whether the sign is a
 property of the period or of the sport.
 
-**Table 7.12: Rolling-origin stability of the match fixed-effects coefficient**
+**Table 7.11: Rolling-origin stability of the match fixed-effects coefficient**
 
 | Format | Outcome | Training windows | Held-out windows | Same sign |
 | --- | --- | --- | --- | --- |
@@ -685,7 +695,7 @@ which bowler bowls an over changes with age. Three tests separate them.
 **Test 1: the second new ball is a selection trap.** From over 80 the fielding
 side may take a new ball, and in practice does. At that boundary the ball is
 renewed while the surface continues to age smoothly, which looks like a clean
-natural experiment. It is not. Table 7.13 reports an event study relative to
+natural experiment. It is not. Table 7.12 reports an event study relative to
 overs 78-79, in two-over bins, on 162,467 Test deliveries in overs 72-87. The
 first row holds the match fixed and lets the bowler mix change. The last two hold
 the bowler and innings fixed, so they compare the same bowler before and after
@@ -698,7 +708,7 @@ bowler-innings units that bowl on both sides of the boundary: it changes the
 fixed effect *and* the sample at the same time. The middle rows separate the two
 changes by adding one restriction at a time.
 
-**Table 7.13: The second-new-ball jump is a change of personnel (dot-ball share,
+**Table 7.12: The second-new-ball jump is a change of personnel (dot-ball share,
 overs 80-81 relative to 78-79)**
 
 | Comparison | Matches (pace / spin) | Pace | Spin |
@@ -746,9 +756,9 @@ in play for at most about 25 overs instead of 50, so the ball ages at half the
 rate per over of play. The pitch, by contrast, wears at the same rate per over.
 If the smooth age x spin gradient were driven by ball ageing, it should roughly
 halve after the rule. Twenty20, which has no mid-innings ball change, is used as
-a control for common period effects. Table 7.14 gives the answer.
+a control for common period effects. Table 7.13 gives the answer.
 
-**Table 7.14: Age x spin coefficient for dot-ball share before and after the
+**Table 7.13: Age x spin coefficient for dot-ball share before and after the
 two-new-ball rule**
 
 | Stratum | Coefficient (SE) |
@@ -771,11 +781,11 @@ ball is a discontinuity, and a discontinuity can be dominated by who bowls it.
 The smooth trend need not be. A delivery-level model with match x innings x bowler
 fixed effects removes the between-bowler mix entirely. The spin main effect is
 absorbed, so the age x spin coefficient is the difference between the spin and
-pace age slopes with each bowler-innings level held fixed. Table 7.15 reports
+pace age slopes with each bowler-innings level held fixed. Table 7.14 reports
 dot-ball share under four nested specifications, with standard errors clustered by
 match. There are 1,983,526 T20, 1,461,903 ODI and 1,670,736 Test deliveries.
 
-**Table 7.15: Within-bowler age x spin coefficient for dot-ball share**
+**Table 7.14: Within-bowler age x spin coefficient for dot-ball share**
 
 | Format | No controls | Match state | + Batter and gender | + Phase |
 | --- | --- | --- | --- | --- |
@@ -824,10 +834,10 @@ of Section 7.9 is the last candidate, because it compares two innings of the sam
 match and the surface has had days rather than overs to change. On pooled data it
 is +0.01073 in Test dot-ball share. The same
 restriction ladder used at the boundary applies here, and it removes most of the
-contrast. Table 7.16 reports it on 1,670,736 Test deliveries in 922 matches, with
+contrast. Table 7.15 reports it on 1,670,736 Test deliveries in 922 matches, with
 one restriction added at a time and standard errors clustered by match.
 
-**Table 7.16: Stress-testing the across-innings Test contrast (dot-ball share)**
+**Table 7.15: Stress-testing the across-innings Test contrast (dot-ball share)**
 
 | Design | Matches | Coefficient (SE) | p |
 | --- | --- | --- | --- |
@@ -1059,7 +1069,7 @@ The next six figures are generated directly from the ball-by-ball analysis and a
 
 ![Wear curves](reports/figures/fig1_wear_curves.png)
 
-**Figure 13 — Wear curves.** Scoring rate and dot-ball share by ball age for spin and pace, in each format. This is descriptive and does not adjust for phase composition; the adjusted estimates are in Table 7.7.
+**Figure 13 — Wear curves.** Scoring rate and dot-ball share by ball age for spin and pace, in each format. This is descriptive and does not adjust for phase composition; the adjusted estimates are in Table 7.6.
 
 ![Specification forest](reports/figures/fig2_specification_forest.png)
 
@@ -1075,7 +1085,7 @@ The next six figures are generated directly from the ball-by-ball analysis and a
 
 ![Second-new-ball event study](reports/figures/fig5_new_ball_discontinuity.png)
 
-**Figure 17 — Second-new-ball event study.** Dot-ball share in two-over bins relative to overs 78-79. Grey: all deliveries, with match fixed effects. Blue: bowlers who bowl on both sides of the boundary, within the same bowler and innings. The naive series bumps at the boundary; the continuing-bowler series declines through it. The bump is the return of the frontline seamers, not the new ball, and the blue series changes the sample as well as the fixed effect, which is why Table 7.13 reports each change separately.
+**Figure 17 — Second-new-ball event study.** Dot-ball share in two-over bins relative to overs 78-79. Grey: all deliveries, with match fixed effects. Blue: bowlers who bowl on both sides of the boundary, within the same bowler and innings. The naive series bumps at the boundary; the continuing-bowler series declines through it. The bump is the return of the frontline seamers, not the new ball, and the blue series changes the sample as well as the fixed effect, which is why Table 7.12 reports each change separately.
 
 ![Two-new-ball rule](reports/figures/fig6_two_new_ball_rule.png)
 

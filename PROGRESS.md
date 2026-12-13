@@ -776,8 +776,8 @@ dashboard smoke tests pass (3 passed).
 
 ## Final pre-submission verification (2026-12-13)
 
-One end-to-end pass was run across the three deliverables. No content defects
-were found, so no artifact was rebuilt.
+One end-to-end pass was run across the three deliverables. It found one report
+defect, which is fixed and rebuilt; the dashboard and the paper needed no change.
 
 - Dashboard. `dashboard/app.py` compiles and `tests/test_dashboard_app.py`
   passes (3 passed). A headless browser opened the deep link
@@ -787,12 +787,18 @@ were found, so no artifact was rebuilt.
   reproduced the same URL. All five tabs rendered without exceptions, with 13
   metrics and 11 dataframes and no stray `None` text. The model-card tab carries
   0.453 macro-F1 and per-class F1 0.176 / 0.695 / 0.488 as in the report.
-- Phase-I report. The DOCX and PDF remain 49 pages with 24 tables, 18 figures
-  and 21 references; every figure caption sits on the same page as its figure,
-  the cover, running header and `Page n | 49` footer are intact, the dashboard
-  screenshots are 1600 px wide, and Figures 14-18 print coefficient axes at
-  x 1,000 (the scale is stated on the axis and in the Section 11 lead-in). No
-  stale "1600 x 2200" text or stale fixture date remains.
+- Phase-I report. The pass found that numbered tables began at Table 7.7 even
+  though no Tables 7.1-7.6 existed. The five preceding section-7 tables now
+  carry captions 7.1-7.5, the dynamics tables are renumbered 7.6-7.15, and
+  every in-text reference was updated; the DOCX and PDF were rebuilt from the
+  pristine base with each table caption pinned to its table. The rebuilt report
+  is 49 pages with 24 tables, 18 figures and 21 references; all 15 numbered
+  table captions are contiguous and on the same page as their table, every
+  figure caption sits on the same page as its figure, the cover, running header
+  and `Page n | 49` footer are intact, the dashboard screenshots are 1600 px
+  wide, and Figures 14-18 print coefficient axes at x 1,000 (the scale is
+  stated on the axis and in the Section 11 lead-in). No stale "1600 x 2200"
+  text or stale fixture date remains.
 - IEEE CAI 2027 paper. `IEEE_CAI_2027_anonymous.pdf` is still 6 pages in the
   IEEE conference layout with one figure, five tables and 21 references. The
   title block is anonymised, the DOCX core properties are blank, and the PDF
