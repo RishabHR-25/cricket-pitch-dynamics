@@ -2,7 +2,7 @@
 
 **Experiential Learning (EL) — Phase-I Report**
 
-**Theme:** Sports · **Group:** 31
+**Theme:** Computation, Analysis & Modelling · **Group:** 31
 
 **Team:** Aravind R (1RV25ET007) · Rishab H R (1RV25EC154) · Ujwal S Nair (1RV25EC229)
 
