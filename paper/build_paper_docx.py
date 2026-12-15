@@ -7,10 +7,12 @@ and an italic caption line above them, one image directive, and paragraphs with
 
 Usage:
     python paper/build_paper_docx.py
+    python paper/build_paper_docx.py --anonymous
 """
 
 from __future__ import annotations
 
+import argparse
 import re
 from pathlib import Path
 
@@ -24,7 +26,26 @@ from docx.shared import Inches, Pt
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "PAPER_IEEE_CAI.md"
-OUTPUT = ROOT / "IEEE_CAI_2027_anonymous.docx"
+OUTPUT = ROOT / "IEEE_CAI_2027.docx"
+OUTPUT_ANONYMOUS = ROOT / "IEEE_CAI_2027_anonymous.docx"
+
+AUTHORS = [
+    {
+        "name": "Aravind R",
+        "department": "Department of Electronics and Telecommunication Engineering",
+        "email": "aravindr.et25@rvce.edu.in",
+    },
+    {
+        "name": "Rishab H R",
+        "department": "Department of Electronics and Communication Engineering",
+        "email": "rishabhr.ec25@rvce.edu.in",
+    },
+    {
+        "name": "Ujwal S Nair",
+        "department": "Department of Electronics and Communication Engineering",
+        "email": "ujwalsnair.ec25@rvce.edu.in",
+    },
+]
 
 BODY_FONT = "Times New Roman"
 BODY_SIZE = Pt(10)
@@ -246,46 +267,83 @@ def setup_page(doc) -> None:
         fonts.set(qn(attr), BODY_FONT)
 
 
-def front_matter(doc, title: str, abstract: str, terms: str) -> None:
+def add_author_block(doc) -> None:
+    """Place the authors in a borderless three-column IEEE-style block."""
+    table = doc.add_table(rows=1, cols=len(AUTHORS))
+    table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    table.autofit = False
+    for cell, author in zip(table.rows[0].cells, AUTHORS):
+        cell.width = Inches(2.3)
+        cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.TOP
+        lines = [
+            (author["name"], Pt(11), False, Pt(12), 1),
+            (author["department"], Pt(8.5), True, Pt(9.5), 0),
+            ("RV College of Engineering", Pt(8.5), True, Pt(9.5), 0),
+            ("Bengaluru, India", Pt(8.5), False, Pt(9.5), 0),
+            (author["email"], Pt(8.5), False, Pt(9.5), 0),
+        ]
+        for index, (text, size, italic, line, after) in enumerate(lines):
+            paragraph = cell.paragraphs[0] if index == 0 else cell.add_paragraph()
+            paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            fmt = paragraph.paragraph_format
+            fmt.space_before = Pt(0)
+            fmt.space_after = Pt(after)
+            fmt.line_spacing_rule = WD_LINE_SPACING.EXACTLY
+            fmt.line_spacing = line
+            run = paragraph.add_run(text)
+            set_run_font(run, size, italic=italic)
+
+
+def front_matter(doc, title: str, abstract: str, terms: str,
+                  anonymous: bool = False) -> None:
     paragraph = doc.add_paragraph()
     paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
     paragraph.paragraph_format.space_before = Pt(0)
-    paragraph.paragraph_format.space_after = Pt(8)
+    paragraph.paragraph_format.space_after = Pt(6)
     paragraph.paragraph_format.line_spacing_rule = WD_LINE_SPACING.EXACTLY
-    paragraph.paragraph_format.line_spacing = Pt(28)
+    paragraph.paragraph_format.line_spacing = Pt(26)
     run = paragraph.add_run(title)
     set_run_font(run, Pt(24))
 
-    author = doc.add_paragraph()
-    author.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    author.paragraph_format.space_after = Pt(2)
-    run = author.add_run("Anonymous Submission")
-    set_run_font(run, Pt(11))
+    if anonymous:
+        author = doc.add_paragraph()
+        author.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        author.paragraph_format.space_after = Pt(2)
+        run = author.add_run("Anonymous Submission")
+        set_run_font(run, Pt(11))
 
-    note = doc.add_paragraph()
-    note.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    note.paragraph_format.space_after = Pt(8)
-    run = note.add_run("Author information withheld for double-blind review")
-    set_run_font(run, Pt(9), italic=True)
+        note = doc.add_paragraph()
+        note.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        note.paragraph_format.space_after = Pt(8)
+        run = note.add_run("Author information withheld for double-blind review")
+        set_run_font(run, Pt(9), italic=True)
+    else:
+        add_author_block(doc)
 
-    for label, text, italic_body in (
+    for index, (label, text, italic_body) in enumerate((
         ("Abstract—", abstract, False),
         ("Index Terms—", terms, True),
-    ):
+    )):
         paragraph = doc.add_paragraph()
         paragraph.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
         fmt = paragraph.paragraph_format
         fmt.first_line_indent = Inches(0)
-        fmt.space_before = Pt(0)
-        fmt.space_after = Pt(6)
+        fmt.space_before = Pt(4 if index == 0 and not anonymous else 0)
+        fmt.space_after = Pt(5)
         fmt.line_spacing_rule = WD_LINE_SPACING.EXACTLY
-        fmt.line_spacing = Pt(11)
+        fmt.line_spacing = Pt(10.5)
         run = paragraph.add_run(label)
         set_run_font(run, Pt(9), bold=True)
         add_inline(paragraph, text, Pt(9), italic=italic_body)
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--anonymous", action="store_true",
+        help="build the double-blind version with author information withheld",
+    )
+    args = parser.parse_args()
     lines = SOURCE.read_text(encoding="utf-8").splitlines()
     title = lines[0].lstrip("# ").strip()
 
@@ -308,7 +366,7 @@ def main() -> None:
             )
             break
 
-    front_matter(doc, title, abstract, terms)
+    front_matter(doc, title, abstract, terms, anonymous=args.anonymous)
 
     body = doc.add_section(WD_SECTION.CONTINUOUS)
     body.top_margin = Inches(0.75)
@@ -407,9 +465,9 @@ def main() -> None:
             fmt.left_indent = Inches(0.18)
             fmt.first_line_indent = Inches(-0.18)
             fmt.space_before = Pt(0)
-            fmt.space_after = Pt(1)
+            fmt.space_after = Pt(0.5)
             fmt.line_spacing_rule = WD_LINE_SPACING.EXACTLY
-            fmt.line_spacing = Pt(9.0)
+            fmt.line_spacing = Pt(8.5)
             add_inline(paragraph, line, TABLE_SIZE)
             first_after_heading = False
             index += 1
@@ -420,13 +478,14 @@ def main() -> None:
         index += 1
 
     props = doc.core_properties
-    props.author = ""
+    props.author = "" if args.anonymous else "; ".join(a["name"] for a in AUTHORS)
     props.last_modified_by = ""
     props.title = title
     props.comments = ""
 
-    doc.save(OUTPUT)
-    print(f"wrote {OUTPUT}")
+    output = OUTPUT_ANONYMOUS if args.anonymous else OUTPUT
+    doc.save(output)
+    print(f"wrote {output}")
 
 
 if __name__ == "__main__":
