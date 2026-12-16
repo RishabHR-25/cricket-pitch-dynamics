@@ -98,7 +98,7 @@ def add_inline(paragraph, text: str, size: Pt, *, bold=False, italic=False) -> N
 
 def body_paragraph(doc, text: str, *, indent: bool = True, size: Pt = BODY_SIZE,
                    align=WD_ALIGN_PARAGRAPH.JUSTIFY, space_before=0,
-                   space_after=0, line=12.0) -> None:
+                   space_after=0, line=11.8) -> None:
     paragraph = doc.add_paragraph()
     fmt = paragraph.paragraph_format
     fmt.alignment = align
